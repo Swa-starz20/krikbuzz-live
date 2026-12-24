@@ -1,8 +1,60 @@
 # Krikbuzz Live
 
-Krikbuzz Live is a planned mobile-first cricket match centre with a persistent T20 simulation, live scoring, reconnection replay and grounded AI features. This checkpoint contains the Phase 0 Cloudflare feasibility Worker and its measurement script.
+Krikbuzz Live is a mobile-first cricket match centre with an always-running fictional T20 match. Follow the live score and ball-by-ball commentary, recover missed deliveries on reconnect, predict the next over, chat with fans, and ask questions about the recorded match.
 
-The public source repository is [Swa-starz20/krikbuzz-live](https://github.com/Swa-starz20/krikbuzz-live). The [deployed Free-plan feasibility Worker](https://krikbuzz-live-feasibility.swa-starz20.workers.dev/api/health) serves the Phase 0 probe.
+[Open Krikbuzz Live](https://krikbuzz-live.swa-starz20.workers.dev/) · [Source repository](https://github.com/Swa-starz20/krikbuzz-live) · [Architecture](ARCHITECTURE.md) · [Test report](docs/TEST_REPORT.md)
+
+React, TypeScript and Vite serve the UI on Cloudflare Workers static assets. SQLite Durable Objects hold accounts and authoritative match data. Hibernation WebSockets deliver ball events and catch up from a sequence cursor. Workers AI Granite moderates chat, generates commentary, and helps classify supported match questions.
+
+## Run the application locally
+
+Use Node.js 24. Run `npm ci` and `npm run build:web`. Create an ignored `.dev.vars` with a locally generated `JWT_SECRET` of at least 32 bytes, then run:
+
+```sh
+npm run dev:app -- --port 8788
+curl "http://127.0.0.1:8788/__scheduled?cron=*+*+*+*+*"
+```
+
+Open `http://127.0.0.1:8788`. You can also run `npm run dev:web` for Vite hot reload and open its displayed localhost URL. Local-only mode has no Workers AI provider. Ask still uses stored facts, the feed labels pending commentary, and moderated chat declines messages until it can classify them.
+
+Anyone can view the demo. Use the app's signup form with an address you control or a disposable test address to exercise predictions and chat. The public administrator account is unprovisioned by the owner's choice. A local administrator can be reserved through `ADMIN_EMAIL` and a salted scrypt `ADMIN_PASSWORD_HASH` produced by `hashPassword` in `src/server/password.ts`. Keep production signing and admin values in Worker secret bindings.
+
+## Application API
+
+| Method and route | Request and behavior |
+| --- | --- |
+| `GET /api/health` | Returns `{ "status": "ok" }`. |
+| `POST /api/auth/signup` | Accepts `email`, `password`, `name`. Returns `token` and `user`. |
+| `POST /api/auth/login` | Accepts `email` and `password`. Returns `token` and `user`. |
+| `GET /api/matches` | Lists the public `demo` match with its latest sequence. |
+| `GET /api/matches/demo/balls?since=<seq>` | Returns `{ balls }` with every committed sequence above the cursor in order. |
+| `/ws?matchId=demo&since=<seq>` | Replays missed deliveries, then publishes live `type: "ball"` events with integer `seq`. Also emits leaderboard, chat, and commentary events. |
+| `POST /api/matches/demo/predictions` | Bearer authenticated. Accepts `innings`, `over` and `bucket` from `0-5`, `6-10`, `11+`. |
+| `GET /api/matches/demo/leaderboard` | Returns settled scores for the current match cycle. |
+| `POST /api/matches/demo/chat` | Bearer authenticated. Accepts `text`. Abusive messages return HTTP 422. Excess messages return HTTP 429. |
+| `POST /api/matches/demo/ask` | Accepts `question`. Returns `{ answer }` using recorded match data. |
+| `POST /api/matches/demo/simulate` | Requires an administrator Bearer token. |
+
+`GET /api/matches/demo` returns a UI snapshot. `GET /api/matches/demo/chat` returns accepted recent messages. `GET /api/matches/demo/commentary` returns recent commentary and processing counters.
+
+## Validate and deploy
+
+```sh
+npm run check
+node --test tests/unit/*.test.mjs
+npm run build:app
+npm run probe -- https://krikbuzz-live.swa-starz20.workers.dev 50 12 --activity
+```
+
+The local contract scripts under `tests/contract` cover auth, simulator, predictions, and chat. Use local disposable admin credentials for the simulator and prediction contract suites. The hosted production acceptance workflow exercises 50 external WebSockets with concurrent prediction and moderation requests. See [measured results and limits](docs/TEST_REPORT.md).
+
+Deploy with `npm run deploy:app` after selecting the verified Workers Free account and configuring signing secrets. Set `CLOUDFLARE_ACCOUNT_ID` for scoped Wrangler sessions that cannot discover accounts automatically. The deployment has no dependency on the developer computer.
+
+The simulator and AI operate within a shared account allowance. A provider failure leaves accurate ball facts visible and chat fails closed. The system schedules deliveries nominally every three seconds and uses a minute cron for recovery. Provider maintenance and network conditions can affect timing. [Usage and recovery](ARCHITECTURE.md)
+
+## Phase 0 reference
+
+The lightweight feasibility Worker remains a separate reproducible checkpoint. The [probe origin](https://krikbuzz-live-feasibility.swa-starz20.workers.dev/api/health) and [test report](docs/TEST_REPORT.md) preserve the initial measurements.
 
 ## Run the feasibility probe
 

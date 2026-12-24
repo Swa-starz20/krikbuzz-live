@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { setTimeout as delay } from "node:timers/promises";
 
 const target = new URL(process.argv[2] ?? "http://127.0.0.1:8787");
 const clientCount = Number(process.argv[3] ?? 3);
 const deliveries = Number(process.argv[4] ?? 8);
+const exerciseApp = process.argv.includes("--activity");
 assert.ok(Number.isSafeInteger(clientCount) && clientCount >= 2 && clientCount <= 50);
 assert.ok(Number.isSafeInteger(deliveries) && deliveries >= 6 && deliveries <= 300);
 assert.ok(target.protocol === "https:" || ["127.0.0.1", "localhost"].includes(target.hostname));
@@ -27,6 +29,33 @@ const sockets = new Set();
 const failures = [];
 const eventLoop = monitorEventLoopDelay({ resolution: 10 });
 eventLoop.enable();
+
+function post(path, body, token) {
+  return get(path, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+async function concurrentActivity(match, token) {
+  const current = match.state.innings.at(-1);
+  let over = Math.floor(current.legalBalls / 6) + 2;
+  let innings = current.number;
+  if (innings === 1 && (over > 20 || current.complete)) { innings = 2; over = 1; }
+  if (match.state.result || over > 20) {
+    over = 1;
+    innings = 2;
+  }
+  const [chat, prediction] = await Promise.all([
+    post("/api/matches/demo/chat", { text: "Great bowling tonight!" }, token),
+    post("/api/matches/demo/predictions", { innings, over, bucket: "6-10", cycle: match.cycle }, token),
+  ]);
+  return { chatMessageId: chat.message.id, prediction: prediction.prediction };
+}
 
 async function until(predicate, timeoutMs) {
   const stop = Date.now() + timeoutMs;
@@ -51,7 +80,8 @@ function connect(since) {
   });
   socket.addEventListener("message", (event) => {
     const ball = JSON.parse(event.data);
-    if (ball.type !== "ball" || !Number.isSafeInteger(ball.seq) || !Number.isSafeInteger(ball.createdAt)) {
+    if (ball.type !== "ball") return;
+    if (!Number.isSafeInteger(ball.seq) || !Number.isSafeInteger(ball.createdAt)) {
       failures.push("Malformed delivery");
       return;
     }
@@ -73,6 +103,10 @@ function distribution(samples) {
 
 try {
   assert.deepEqual(await get("/api/health"), { status: "ok" });
+  const session = exerciseApp ? await post("/api/auth/signup", {
+    email: `acceptance-${randomUUID()}@example.test`, name: "Acceptance fan",
+    password: `Audit ${randomUUID()}`,
+  }) : null;
   const beforeIdle = (await snapshot()).seq;
   await delay(10_000);
   const idleBalls = await history(beforeIdle);
@@ -82,7 +116,23 @@ try {
   const start = idleBalls.at(-1).seq;
   const clients = Array.from({ length: clientCount }, () => connect(start));
   await until(() => clients.every(({ socket }) => socket.readyState === WebSocket.OPEN), 10_000);
-  const liveFloor = (await snapshot()).seq;
+  let liveSnapshot = await snapshot();
+  if (session) {
+    const readyToPredict = ({ state }) => {
+      const inning = state.innings.at(-1);
+      return !state.result && (inning.number === 1 || inning.legalBalls < 114);
+    };
+    const deadline = Date.now() + 60_000;
+    while (!readyToPredict(liveSnapshot) && Date.now() < deadline) {
+      await delay(1_000);
+      liveSnapshot = await snapshot();
+    }
+    assert.ok(readyToPredict(liveSnapshot), "No open prediction window");
+  }
+  const liveFloor = liveSnapshot.seq;
+  const activity = session
+    ? concurrentActivity(liveSnapshot, session.token).then((result) => ({ result }), (error) => ({ error }))
+    : Promise.resolve({});
   const initialEnd = liveFloor + deliveries;
   await until(() => clients.every(({ last }) => last >= initialEnd), deliveries * 3_300 + 10_000);
   const latencies = clients.flatMap(({ seen }) => Array.from(seen.values())
@@ -90,6 +140,8 @@ try {
     .map((ball) => ball.receivedAt - ball.createdAt));
   assert.equal(latencies.length, deliveries * clientCount);
   const timings = distribution(latencies);
+  const duringLoad = await activity;
+  if (duringLoad.error) throw duringLoad.error;
   const deliveriesBySequence = Array.from({ length: deliveries }, (_, index) => {
     const seq = liveFloor + index + 1;
     const samples = clients.map(({ seen }) => {
@@ -123,6 +175,7 @@ try {
     clientCount, deliveries, minIdleDeliveries: idleBalls.length,
     expectedLive: deliveries * clientCount, receivedLive: latencies.length,
     reconnectClients: resumed.length, replayed, missing: 0, duplicates: 0, outOfOrder: 0,
+    concurrentActivity: duringLoad.result,
     observedCadenceMs: maxCadence,
     estimatedLiveLatencyMs: timings,
     lateLiveMessages: latencies.filter((ms) => ms > 1_000).length,

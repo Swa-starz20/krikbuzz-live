@@ -67,7 +67,7 @@ Two unit tests passed for all bucket scores and an illegal first delivery lockin
 
 ## Chat checkpoint
 
-The local contract passed unauthenticated denial, the prompt-injection rule, fail-closed behavior without a model, absence of rejected messages from history, and one HTTP 429 out of six simultaneous submissions. Direct Workers AI samples classified a personal insult as abusive, ordinary cricket criticism as safe, and one injected threat incorrectly as safe. The application adds a deterministic control-instruction check. The public application moderation test remains pending.
+The local contract passed unauthenticated denial, the prompt-injection rule, fail-closed behavior without a model, absence of rejected messages from history, and one HTTP 429 out of six simultaneous submissions. Direct Workers AI samples classified a personal insult as abusive, ordinary cricket criticism as safe, and one injected threat incorrectly as safe. The application adds a deterministic control-instruction check.
 
 ## Public application AI and auth
 
@@ -75,3 +75,11 @@ The local contract passed unauthenticated denial, the prompt-injection rule, fai
 - The production fan authentication contract passed. Production administrator provisioning was declined by the project owner, so successful admin simulation was verified with the local provisioned administrator.
 - The first published commentary batch persisted 19 verified lines for 19 processed deliveries, with no model failures or retries. Cloudflare reported 2.4553 neurons in aggregate. At observation time the match had reached sequence 37 and the next batch had not yet run.
 - Local grounding tests covered refusing injected and unsupported questions, exact score generation and commentary rejection for invented players, locations or run counts. The live app answered a production score request using its recorded score.
+- At delivery 163, the production job had completed all 152 processed deliveries with zero unavailable lines and zero queued retries, using 19.697 neurons. The remaining 11 deliveries were ahead of the recorded batch cursor.
+
+## Public browser checks
+
+- Verified the deployed app with Playwright at 360, 390, 768 and 1280 CSS pixels. No document horizontal overflow or clipped navigation/score/prediction controls were detected. Live ball updates and the batting scorecard were visible.
+- Used a disposable browser account to verify signup, login, prediction submission, accepted realtime chat, grounded score Q&A, and disconnect/reconnect.
+- On version `19f399dc-9264-4e7c-96be-2d06c93c58e8`, the manifest and service worker were active. A fully offline reload displayed the previous score, last-updated time, and scorecard. Re-enabling network restored the live connection.
+- The public HTML returned HTTP 200 with its Content Security Policy applied.

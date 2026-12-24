@@ -43,4 +43,9 @@
 - The production commentary task generated and persisted all of its first 19 lines for 2.4553 neurons. The production chat contract passed genuine moderation, persistence, injection rejection and the rolling limit. Public Ask returned the match score.
 - Fan authentication passed publicly. The owner chose to leave the production administrator unprovisioned. Anonymous and fan denial passed publicly and successful admin simulation passed locally.
 
-Next, verify the frontend at the assessment viewports and run the application production load test with concurrent chat and prediction traffic.
+## Phase 7 and offline installability
+
+- Shipped the React match centre at the same public origin as the API. Playwright verified 360, 390, 768 and 1280 CSS pixels, live updates, scorecard, signup, login, prediction, chat, Ask and reconnect.
+- Verified the service worker, manifest, offline reload, cached scorecard and last-updated indicator in a real browser. Production commentary had 152 valid lines for 152 processed deliveries at sequence 163.
+
+Next, complete the hosted application production load test with concurrent chat and prediction traffic and verify the release checkpoint.

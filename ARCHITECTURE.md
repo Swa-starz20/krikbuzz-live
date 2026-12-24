@@ -1,5 +1,69 @@
 # Architecture
 
+## Application and data flow
+
+```mermaid
+flowchart LR
+    F[React web client] <-->|HTTPS and WSS| W[Workers router and static assets]
+    W --> U[SQLite accounts object]
+    W <--> M[SQLite demo match object]
+    W --> I[Workers AI Granite]
+    C[Minute cron] --> W
+    M --> A[Three-second Durable Object alarm]
+    M --- D[(Deliveries, predictions, chat and commentary)]
+    U --- P[(Accounts and salted password hashes)]
+```
+
+The public Worker serves the built Vite app and API on one origin. Account operations run in a separate Durable Object. The single `demo` match room owns scoring, prediction locks, replay and chat persistence. Its WebSockets use the hibernation API. The scheduled Worker leases AI work from the match room and calls the AI binding independently of ball publication.
+
+| Record | Key | Durable data |
+| --- | --- | --- |
+| User | UUID and unique normalized email | Name, role, scrypt salt/hash and creation time |
+| Delivery | Global integer sequence | Cycle, cycle boundary, scheduled time, seeded scoring outcome and public ball event |
+| Prediction | Cycle, innings, over and user | Bucket, points and void status |
+| Chat | Integer message ID | User ID, displayed name, accepted text and creation time |
+| Moderation allowance | Per-fan rolling timestamps and UTC date | Attempts and shared daily interactive counter |
+| Commentary | Lease state and integer batch ID | Sequence-associated generated lines, pending retries and measured usage |
+
+## Match clock and scoring
+
+The alarm reads the previous sequence, advances deterministic T20 state, inserts the delivery, and schedules the next slot. The output gate makes the committed state visible before sending client messages. The scheduled timestamp detects retried alarm slots. A minute cron checks for a missing alarm, and the active alarm chain operates without open WebSockets or browser requests.
+
+The stored outcome rows from the current cycle reconstruct the batting and bowling figures after restart. A live in-memory snapshot avoids rebuilding those figures on each invocation while the object stays warm. The cycle starts another two-innings match after completion. It keeps the global delivery sequence. Wides and no-balls add extras and preserve the legal-ball count. Byes and leg-byes affect the innings total without inflating bowler runs. Odd runs and over completion rotate strike. The chase ends on its target, at ten wickets or at the T20 legal-ball limit.
+
+## Reconnect and prediction consistency
+
+The browser starts from a snapshot and keeps the last applied sequence. REST replay streams all rows above the requested cursor through a captured boundary. The WebSocket sends ordered replay pages while excluded from live fan-out. Within one object turn, it reaches the latest committed sequence and joins live fan-out. The browser drops duplicates and reconnects from its existing cursor on a gap. A cached snapshot shows the previous score while offline.
+
+The prediction key makes repeated submissions idempotently reject as conflicts. The match room checks the relevant inning and over against the current state immediately before inserting. The first delivery, including a wide or no-ball, increments the over's delivery count and locks it. The ball insert and final score update share a synchronous SQL transaction. Exact, adjacent and non-adjacent buckets earn 10, 3 and 0 points. Unplayed overs at the end of an innings are voided.
+
+## Identity, chat and AI
+
+Signup normalizes email and unconditionally assigns the fan role. The Worker verifies signed, expiring HS256 JWTs through JOSE, including issuer and audience. The separate administrator email and salted password hash bindings support out-of-band local provisioning. The production admin remains unprovisioned at the owner's request.
+
+Chat reserves a rolling attempt before inference. JSON framing, a control-instruction check and strict verdict parsing guard the moderation call. A provider failure or malformed verdict blocks persistence. The browser renders user content as text. The accepted message is committed before realtime publication.
+
+Commentary leases up to 27 sequence-associated tasks per cron invocation. Short calls run in groups of six. The app validates outcomes and run counts against the original delivery, persists multiple accepted lines in one row, and reports pending or unavailable generation separately. A 7,200-neuron daily reservation leaves room under the provider's 10,000-neuron Free quota. The interactive moderation and Ask paths share a limit of 1,600 daily requests and apply per-user or per-network rolling limits.
+
+Ask first restricts the question to supported match intents. The model can select from those intents. Numerical answers come from persisted events and reconstructed figures, with unsupported questions refused. The fact answer remains available when the model is unavailable.
+
+## Operations and scaling
+
+- Expected baseline at 28,800 balls/day is 28,800 row inserts and 28,800 alarm writes. A minute of successful commentary adds one lease update, one completion update and one batch insert. This projects to 61,920 baseline SQLite writes/day including commentary, before replay recovery, prediction settlement and fan actions.
+- One UTC day's full product traffic and the January availability window have yet to elapse. Use the recorded production measurements to distinguish tested behavior from forecasts. The public frontend is served independently of the development PC.
+- The documented hibernation limit is 32,768 sockets per Durable Object, and CPU or memory can bind earlier. A wave of 100,000 upgrades can exhaust the Free daily request allocation. A larger deployment would shard socket fan-out while retaining a single match authority, and require measured capacity and a different budget. [Durable Object State API](https://developers.cloudflare.com/durable-objects/api/state/) · [Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
+- A failed alarm can retry and the recovery cron can re-establish its schedule. Replay recovers deliveries committed before a disconnect. The AI lease expires after two minutes and incomplete jobs retry with bounded attempts. Latency measurements remain specific to the test runner and network.
+
+## Walkthrough
+
+1. A reconnect sends its last processed sequence. Ordered SQL pages and a synchronous handoff to live fan-out avoid gaps around the replay boundary.
+2. Scores come from the domain engine. The model classifies Ask requests and writes commentary within a validated outcome vocabulary.
+3. Socket capacity and per-account requests limit a single Free deployment before the 100,000-fan scenario.
+4. The first delivery locks an over. SQL uniqueness and transactional settlement prevent concurrent duplicates and repeat scoring.
+5. Workers and SQLite Durable Objects provide a public Free origin, a match authority, alarms and hibernating sockets in one deployment.
+6. Each ball needs one durable append plus an alarm update. Commentary writes are grouped, with separate daily budgets for generation and interactions.
+7. A missing alarm is recovered by cron. A failed model leaves accurate labeled facts and blocks unreviewed chat.
+
 ## Phase 0 data flow
 
 ```mermaid
