@@ -15,11 +15,16 @@
 - The deployed password probe passed. Cloudflare returned HTTP 410 for Llama 3.2 1B. The replacement Granite model ran on a persisted delivery and produced an unsupported player name with the initial prompt. A stricter prompt gave 11 grounded samples with measured token and neuron use.
 - The first production run delivered 600/600 messages and replayed 30 missed deliveries. Maximum observed client latency was 2,718 ms. An idle minute then yielded 21 persisted deliveries, with zero sockets at the boundaries.
 - The independent [GitHub-hosted run](https://github.com/Swa-starz20/krikbuzz-live/actions/runs/51630738810) delivered 600/600 live messages with a 157 ms maximum and 30 ordered reconnect deliveries. The later deployment preserved the delivery sequence and produced verified Granite commentary from persisted sequence 89.
-- The authenticated Analytics API returned 105 Worker requests and zero Worker errors at 17:05:17 UTC. Durable Object billing counters were not populated at that time. The architecture estimate remains 57,600 daily baseline SQLite writes at nominal cadence.
+- The authenticated Analytics API later reported four successful cron invocations and initial Durable Object resource counters. The architecture estimate remains 57,600 daily baseline SQLite writes at nominal cadence. Observed counters and their ingestion limitation are in the test report.
 
 ## Phase 1 · Persistent accounts
 
 - Added a separate application Worker configuration and SQLite-backed accounts. Signup always creates a fan. Administrator access is provisioned through a separate deployed email and password-hash binding.
 - The local HTTP contract passed concurrent duplicate signup, normalization, login, invalid passwords, invalid and expired JWTs, fan authorization and administrator authentication. The app dry-run bundle passed.
 
-Next, connect the match engine, scheduled simulation and authoritative replay. Continue checking cron and Durable Object usage during development.
+## Phases 2 and 3 · Scoring and realtime
+
+- Added the T20 scoring engine, fictional teams, two innings, a cycling demo, durable monotonic delivery sequences, and the authenticated simulation command.
+- The application Worker passed local replay over 187 stored deliveries followed by a live delivery. A separate 50-client loopback run delivered all 400 messages with a maximum of 28 ms and recovered 30 missed deliveries.
+
+Next, add prediction locking and transactional scoring within the match Durable Object.

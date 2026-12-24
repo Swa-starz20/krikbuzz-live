@@ -11,7 +11,7 @@
 | Local persistence across emulator restart | PASS | Sequence moved from 81 to 97. Replay recovered sequence 81 with its original timestamp. |
 | Synthetic password KDF on local workerd | PASS | Two OWASP-strength scrypt operations returned matching keys in 2,030 ms elapsed. Free-plan runtime limits remain unverified. |
 | Public HTTPS/WSS feasibility | PASS | The [public health endpoint](https://krikbuzz-live-feasibility.swa-starz20.workers.dev/api/health) returned HTTP 200 and actual WSS connections completed |
-| Production simulator, persistence and replay | PARTIAL | Protected one-time bootstrap followed by automatic alarms and 30 recovered deliveries. Longer idle verification and cron recovery pending. |
+| Production probe autonomous simulation and replay | PASS | One-time bootstrap followed by autonomous alarms, a zero-socket idle sample, successful cron invocations and ordered production replay. |
 | Production password KDF | PASS | Two scrypt derivations matched on the Free Worker. Measured client round trip was 1,230 ms. |
 | Production Workers AI connectivity and grounded sample | PASS | The strict Granite prompt passed 11 direct API samples and returned a factual response on deployed delivery 89. |
 | Production 50-client feasibility probe | PASS | Independent hosted test received 600/600 live deliveries within 157 ms maximum and replayed 30 missed balls. Earlier Windows run exceeded one second. |
@@ -49,6 +49,14 @@ On 24 December 2026 UTC, the GitHub-hosted Linux runner exercised Worker version
 
 Cloudflare Analytics sampled 105 Worker requests with no Worker errors as of 17:05:17 UTC. The queried Durable Object usage datasets returned no rows at that time. Probe-local observed SQLite size and documented write projections are available while provider-side counters populate.
 
+At 17:10:13 UTC, a later analytics snapshot reported four successful cron invocations, 172 Durable Object invocations, 199 SQLite rows read, 53 rows written, 360 outbound WebSocket messages and 0.29693 GB-s of billed duration. These asynchronously published counters cover different ingested subsets of the test period. The invocation aggregate included 47 error-classified events. Their cause remains unclassified and the client-side tests separately record successful deliveries and closes.
+
 ## Application authentication checkpoint
 
 `tests/contract/auth.mjs` passed against a local Worker on port 8788 with SQLite and disposable auth fixtures. The run covered health, validation, same-origin enforcement, simultaneous signup uniqueness, normalized account identity, login, role escalation prevention, invalid and expired JWTs, administrator bootstrap and anonymous/fan denial on the simulation route. The successful admin request reached the simulator availability check while the simulator module was pending.
+
+## Application scoring and realtime checkpoint
+
+- Four scoring tests passed for extras, legal-ball accounting, strike rotation, free hits, over boundaries, innings and match results.
+- The 50-client localhost run received 400/400 live messages, replayed 30 missed deliveries across ten reconnects and saw zero missing, duplicate or out-of-order notifications. The maximum estimated local latency was 28 ms. An earlier attempt was interrupted by a local development reload.
+- Replaying from sequence zero returned all 187 generated deliveries through REST and WSS in strict order, followed by a new live ball. This crossed the 128-row internal page size.

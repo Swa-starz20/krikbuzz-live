@@ -3,8 +3,8 @@
 | Assessment requirement | Implementation or planned verification | Status |
 | --- | --- | --- |
 | `GET /api/health` | Phase 0 Worker and delivery probe | PARTIAL |
-| List matches, ordered REST and WebSocket replay | Phase 0 snapshot, SQLite log and replay harness | PARTIAL |
-| Persistent three-second `demo`, T20 scoring and looping | Phase 0 alarm and rows. Match rules and cycles pending. | PARTIAL |
+| List matches, ordered REST and WebSocket replay | Application replay across 187 rows and 50-client localhost verification. Final deployment pending. | PARTIAL |
+| Persistent three-second `demo`, T20 scoring and looping | Application alarm, deterministic scoring tests, match cycles and persisted sequences. Final deployment pending. | PARTIAL |
 | Auth signup/login, Bearer JWT and admin simulate endpoint | Persistent SQLite accounts, scrypt, signed expiring JWTs, local contract tests and role enforcement. Final simulator wiring and public test pending. | PARTIAL |
 | Prediction locking, settlement and leaderboard | Authoritative match state and concurrency tests pending | NOT IMPLEMENTED |
 | Fan chat, rate limit and AI moderation | Moderation and chat service pending | NOT IMPLEMENTED |

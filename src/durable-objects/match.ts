@@ -1,0 +1,234 @@
+import { DurableObject } from "cloudflare:workers";
+import {
+  applyDelivery, bowlerIndex, currentInnings, newMatch, overNumber, oversText, requiredRate,
+  runRate, simulatedOutcome, teams, type Ball, type BallKind, type MatchState,
+} from "../shared/cricket";
+import { errorResponse, HttpError, json } from "../server/http";
+
+const cadenceMs = 3_000;
+const pageSize = 128;
+
+type DeliveryRow = {
+  seq: number;
+  cycle: number;
+  cycle_start: number;
+  scheduled_at: number;
+  kind: BallKind;
+  outcome_runs: number;
+  event: string;
+};
+
+export class MatchRoom extends DurableObject<object> {
+  private cached?: { seq: number; match: MatchState };
+
+  constructor(ctx: DurableObjectState, env: object) {
+    super(ctx, env);
+    this.ctx.storage.sql.exec(`
+      CREATE TABLE IF NOT EXISTS deliveries (
+        seq INTEGER PRIMARY KEY,
+        cycle INTEGER NOT NULL,
+        cycle_start INTEGER NOT NULL,
+        scheduled_at INTEGER NOT NULL,
+        kind TEXT NOT NULL,
+        outcome_runs INTEGER NOT NULL,
+        event TEXT NOT NULL
+      )
+    `);
+  }
+
+  private latest() {
+    return this.ctx.storage.sql.exec<DeliveryRow>("SELECT * FROM deliveries ORDER BY seq DESC LIMIT 1").toArray()[0];
+  }
+
+  private state(latest: DeliveryRow | undefined) {
+    const seq = latest?.seq ?? 0;
+    if (this.cached?.seq === seq) return this.cached.match;
+    const match = newMatch(latest?.cycle, latest?.cycle_start);
+    if (latest) {
+      const rows = this.ctx.storage.sql.exec<DeliveryRow>(
+        "SELECT * FROM deliveries WHERE seq >= ? AND seq <= ? ORDER BY seq", latest.cycle_start, latest.seq,
+      );
+      for (const row of rows) {
+        const event = JSON.parse(row.event) as Ball;
+        applyDelivery(match, { kind: row.kind, runs: row.outcome_runs }, row.seq, event.createdAt);
+      }
+    }
+    this.cached = { seq, match };
+    return match;
+  }
+
+  private balls(since: number, end: number) {
+    return this.ctx.storage.sql.exec<{ seq: number; event: string }>(
+      "SELECT seq, event FROM deliveries WHERE seq > ? AND seq <= ? ORDER BY seq LIMIT ?", since, end, pageSize,
+    ).toArray();
+  }
+
+  private snapshot(latest: DeliveryRow | undefined, includeHistory: boolean) {
+    const match = this.state(latest);
+    const inning = currentInnings(match);
+    const target = inning.number === 2 ? match.innings[0].runs + 1 : null;
+    const bowlingTeam = inning.battingTeam === 0 ? teams[1] : teams[0];
+    const history = includeHistory ? this.ctx.storage.sql.exec<{ event: string }>(
+      "SELECT event FROM deliveries ORDER BY seq DESC LIMIT 18",
+    ).toArray().map(({ event }) => JSON.parse(event) as Ball).reverse() : [];
+    return {
+      id: "demo",
+      format: "T20",
+      teams,
+      cycle: match.cycle,
+      seq: latest?.seq ?? 0,
+      state: match,
+      status: match.result ? "complete" : inning.complete ? "interval" : "live",
+      result: match.result,
+      innings: inning.number,
+      battingTeam: inning.battingTeam,
+      score: inning.runs,
+      wickets: inning.wickets,
+      legalBalls: inning.legalBalls,
+      overs: oversText(inning.legalBalls),
+      currentRunRate: runRate(inning.runs, inning.legalBalls),
+      requiredRunRate: target === null ? null : requiredRate(target, inning.runs, inning.legalBalls),
+      target,
+      striker: teams[inning.battingTeam].players[inning.striker],
+      nonStriker: teams[inning.battingTeam].players[inning.nonStriker],
+      bowler: bowlingTeam.players[bowlerIndex(inning.legalBalls)],
+      nextOver: inning.overDeliveries === 0 ? overNumber(inning.legalBalls) : overNumber(inning.legalBalls) + 1,
+      recentBalls: history,
+      latest: latest ? JSON.parse(latest.event) as Ball : null,
+    };
+  }
+
+  private restReplay(since: number, end: number) {
+    const encoder = new TextEncoder();
+    let cursor = since;
+    let prefix = '{"balls":[';
+    return new Response(new ReadableStream({
+      pull: (controller) => {
+        if (cursor >= end) {
+          controller.enqueue(encoder.encode(prefix === "," ? "]}" : prefix + "]}"));
+          controller.close();
+          return;
+        }
+        const rows = this.balls(cursor, end);
+        const last = rows.at(-1);
+        if (!last) throw new Error("Delivery history is unavailable");
+        controller.enqueue(encoder.encode(prefix + rows.map(({ event }) => event).join(",")));
+        prefix = ",";
+        cursor = last.seq;
+      },
+    }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  }
+
+  private async catchUp(socket: WebSocket, since: number) {
+    let cursor = since;
+    try {
+      for (;;) {
+        const end = this.latest()?.seq ?? 0;
+        if (cursor >= end) {
+          socket.serializeAttachment({ live: true });
+          return;
+        }
+        const rows = this.balls(cursor, end);
+        const last = rows.at(-1);
+        if (!last || socket.readyState !== WebSocket.OPEN) throw new Error("Replay interrupted");
+        for (const { event } of rows) socket.send(event);
+        cursor = last.seq;
+        if (cursor === end) {
+          socket.serializeAttachment({ live: true });
+          return;
+        }
+        await scheduler.wait(1);
+      }
+    } catch {
+      if (socket.readyState === WebSocket.OPEN) socket.close(1011, "Reconnect to replay");
+    }
+  }
+
+  private broadcast(event: string) {
+    for (const socket of this.ctx.getWebSockets()) {
+      if (socket.readyState !== WebSocket.OPEN || !socket.deserializeAttachment()?.live) continue;
+      try {
+        socket.send(event);
+      } catch {
+        if (socket.readyState === WebSocket.OPEN) socket.close(1011, "Reconnect to replay");
+      }
+    }
+  }
+
+  private async ensureAlarm() {
+    await this.ctx.blockConcurrencyWhile(async () => {
+      if (await this.ctx.storage.getAlarm() === null) {
+        await this.ctx.storage.setAlarm(Date.now() + cadenceMs);
+      }
+    });
+  }
+
+  private async tick(scheduledAt: number) {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const latest = this.latest();
+      const now = Date.now();
+      if (latest && latest.scheduled_at >= scheduledAt) {
+        if (await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(now + cadenceMs);
+        return latest.seq;
+      }
+      const seq = (latest?.seq ?? 0) + 1;
+      const previous = this.state(latest);
+      const match = previous.result ? newMatch(previous.cycle + 1, seq) : structuredClone(previous);
+      const outcome = simulatedOutcome(seq);
+      const ball = applyDelivery(match, outcome, seq, now);
+      const event = JSON.stringify(ball);
+      this.ctx.storage.sql.exec(
+        "INSERT INTO deliveries VALUES (?, ?, ?, ?, ?, ?, ?)",
+        seq, match.cycle, match.cycleStart, scheduledAt, outcome.kind, outcome.runs, event,
+      );
+      const scheduled = this.ctx.storage.setAlarm(Math.max(now + 1, scheduledAt + cadenceMs));
+      // The automatic storage output gate releases sends only after durable writes commit.
+      this.broadcast(event);
+      await scheduled;
+      this.cached = { seq, match };
+      return seq;
+    });
+  }
+
+  async alarm(info: AlarmInvocationInfo) {
+    await this.tick(info.scheduledTime);
+  }
+
+  async fetch(request: Request) {
+    const url = new URL(request.url);
+    try {
+      if (request.method === "POST" && url.pathname === "/start") {
+        await this.ensureAlarm();
+        return new Response(null, { status: 204 });
+      }
+      if (request.method === "POST" && url.pathname === "/simulate") {
+        return json({ seq: await this.tick(Date.now()) });
+      }
+      const latest = this.latest();
+      if (url.pathname === "/snapshot") return json(this.snapshot(latest, url.searchParams.has("history")));
+      const rawSince = url.searchParams.get("since") ?? "0";
+      const since = Number(rawSince);
+      if (!/^\d{1,16}$/.test(rawSince) || !Number.isSafeInteger(since)) throw new HttpError(400, "Invalid since cursor");
+      if (url.pathname === "/balls") return this.restReplay(since, latest?.seq ?? 0);
+      if (url.pathname !== "/ws") throw new HttpError(404, "Route not found");
+      if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
+        throw new HttpError(426, "WebSocket upgrade required");
+      }
+      if (since > (latest?.seq ?? 0)) throw new HttpError(409, "Cursor is ahead of the match");
+      const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
+      this.ctx.acceptWebSocket(server);
+      this.ctx.waitUntil(this.catchUp(server, since));
+      return new Response(null, { status: 101, webSocket: client });
+    } catch (error) {
+      return errorResponse(error);
+    }
+  }
+
+  webSocketMessage(socket: WebSocket) {
+    socket.close(1008, "Read-only WebSocket");
+  }
+
+  webSocketClose(socket: WebSocket) {
+    if (socket.readyState === WebSocket.CLOSING) socket.close();
+  }
+}

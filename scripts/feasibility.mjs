@@ -15,7 +15,12 @@ async function get(path, init) {
   return response.json();
 }
 
-const snapshot = () => get("/api/matches");
+const snapshot = async () => {
+  const result = await get("/api/matches");
+  const match = result.matches ? result.matches.find(({ id }) => id === "demo") : result;
+  assert.ok(Number.isSafeInteger(match?.seq), "Demo match has no sequence");
+  return match;
+};
 const history = async (since) => (await get(`/api/matches/demo/balls?since=${since}`)).balls;
 const startedAt = Date.now();
 const sockets = new Set();

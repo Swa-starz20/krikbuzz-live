@@ -12,3 +12,14 @@ class_name = "UserAccounts"
 [[migrations]]
 tag = "users-v1"
 new_sqlite_classes = ["UserAccounts"]
+
+[[durable_objects.bindings]]
+name = "MATCHES"
+class_name = "MatchRoom"
+
+[[migrations]]
+tag = "matches-v1"
+new_sqlite_classes = ["MatchRoom"]
+
+[triggers]
+crons = ["* * * * *"]

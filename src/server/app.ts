@@ -1,12 +1,17 @@
 import { UserAccounts, type AccountSecrets } from "../durable-objects/users";
+import { MatchRoom } from "../durable-objects/match";
 import { errorResponse, HttpError, json } from "./http";
 import { authenticate, requireAdmin } from "./session";
 
-export { UserAccounts };
+export { MatchRoom, UserAccounts };
 
 interface AppEnv extends AccountSecrets {
   USERS: DurableObjectNamespace<UserAccounts>;
+  MATCHES: DurableObjectNamespace<MatchRoom>;
 }
+
+const matchOrigin = "https://match.internal";
+const matchRoom = (env: AppEnv) => env.MATCHES.getByName("demo");
 
 export default {
   async fetch(request, env) {
@@ -15,6 +20,18 @@ export default {
       if (url.pathname === "/api/health" && request.method === "GET") return json({ status: "ok" });
       const origin = request.headers.get("Origin");
       if (origin && origin !== url.origin) throw new HttpError(403, "Origin not allowed");
+      if (request.method === "GET") {
+        if (url.pathname === "/api/matches") {
+          const response = await matchRoom(env).fetch(matchOrigin + "/snapshot");
+          if (!response.ok) throw new HttpError(503, "Match is unavailable");
+          return json({ matches: [await response.json()] });
+        }
+        if (url.pathname === "/api/matches/demo") return matchRoom(env).fetch(matchOrigin + "/snapshot?history");
+        if (url.pathname === "/api/matches/demo/balls") return matchRoom(env).fetch(matchOrigin + "/balls" + url.search);
+        if (url.pathname === "/ws" && url.searchParams.get("matchId") === "demo") {
+          return matchRoom(env).fetch(new Request(matchOrigin + "/ws" + url.search, request));
+        }
+      }
       if (request.method === "POST") {
         if (url.pathname === "/api/auth/signup" || url.pathname === "/api/auth/login") {
           const action = url.pathname.endsWith("/signup") ? "signup" : "login";
@@ -26,12 +43,16 @@ export default {
         }
         if (url.pathname === "/api/matches/demo/simulate") {
           requireAdmin(await authenticate(request, env.JWT_SECRET));
-          throw new HttpError(503, "Match simulator is unavailable");
+          return matchRoom(env).fetch(matchOrigin + "/simulate", { method: "POST" });
         }
       }
       throw new HttpError(404, "Route not found");
     } catch (error) {
       return errorResponse(error);
     }
+  },
+  async scheduled(_controller, env) {
+    const result = await matchRoom(env).fetch(matchOrigin + "/start", { method: "POST" });
+    if (!result.ok) throw new Error("Match scheduler could not start");
   },
 } satisfies ExportedHandler<AppEnv>;
