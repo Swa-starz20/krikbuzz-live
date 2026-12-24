@@ -11,4 +11,4 @@
 | Per-delivery AI commentary and grounded Q&A | Protected inference diagnostic only. Product features pending. | NOT IMPLEMENTED |
 | Responsive match centre and accessibility | Frontend and device checks pending | NOT IMPLEMENTED |
 | Production 50-client acceptance and continued Free operation | Phase 0 timing harness exists. Public account and application acceptance pending. | BLOCKED |
-| Public GitHub and CI | New public repository verified. CI workflow configured. | PARTIAL |
+| Public GitHub and CI | New public repository, published feasibility checkpoint and passing hosted CI verified. Final release remains pending. | PARTIAL |

@@ -4,6 +4,8 @@
 | --- | --- | --- |
 | TypeScript and generated Cloudflare bindings | PASS | `npm run check` succeeded |
 | Dry-run Worker bundle | PASS | `npm run build` produced a Worker with SQLite Durable Object and AI bindings |
+| Locked dependency audit | PASS | `npm audit --audit-level=high` reported zero known vulnerabilities |
+| GitHub Actions | PASS | Hosted Linux CI for `8f14825` passed locked install, type generation, build and script syntax check. [Workflow run](https://github.com/Swa-starz20/krikbuzz-live/actions/runs/51622260172) |
 | Local three-client delivery and replay | PASS | 24/24 live deliveries, three missed deliveries recovered, zero missing/duplicate/out-of-order events |
 | Local 50-client delivery and replay | PASS | 400/400 live deliveries, 30 missed deliveries recovered over ten reconnects, zero missing/duplicate/out-of-order events |
 | Local persistence across emulator restart | PASS | Sequence moved from 81 to 97. Replay recovered sequence 81 with its original timestamp. |
