@@ -1,6 +1,6 @@
 import { UserAccounts, type AccountSecrets } from "../durable-objects/users";
 import { MatchRoom } from "../durable-objects/match";
-import { errorResponse, HttpError, json } from "./http";
+import { errorResponse, HttpError, json, readJson } from "./http";
 import { authenticate, requireAdmin } from "./session";
 
 export { MatchRoom, UserAccounts };
@@ -28,6 +28,7 @@ export default {
         }
         if (url.pathname === "/api/matches/demo") return matchRoom(env).fetch(matchOrigin + "/snapshot?history");
         if (url.pathname === "/api/matches/demo/balls") return matchRoom(env).fetch(matchOrigin + "/balls" + url.search);
+        if (url.pathname === "/api/matches/demo/leaderboard") return matchRoom(env).fetch(matchOrigin + "/leaderboard");
         if (url.pathname === "/ws" && url.searchParams.get("matchId") === "demo") {
           return matchRoom(env).fetch(new Request(matchOrigin + "/ws" + url.search, request));
         }
@@ -39,6 +40,13 @@ export default {
           headers.set("X-Client-IP", request.headers.get("CF-Connecting-IP") ?? "unknown");
           return await env.USERS.getByName("accounts").fetch(`https://accounts.internal/${action}`, {
             method: "POST", body: request.body, headers,
+          });
+        }
+        if (url.pathname === "/api/matches/demo/predictions") {
+          const user = await authenticate(request, env.JWT_SECRET);
+          const data = await readJson(request);
+          return matchRoom(env).fetch(matchOrigin + "/predictions", {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user, data }),
           });
         }
         if (url.pathname === "/api/matches/demo/simulate") {

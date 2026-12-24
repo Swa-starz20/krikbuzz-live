@@ -27,4 +27,9 @@
 - Added the T20 scoring engine, fictional teams, two innings, a cycling demo, durable monotonic delivery sequences, and the authenticated simulation command.
 - The application Worker passed local replay over 187 stored deliveries followed by a live delivery. A separate 50-client loopback run delivered all 400 messages with a maximum of 28 ms and recovered 30 missed deliveries.
 
-Next, add prediction locking and transactional scoring within the match Durable Object.
+## Phase 4 · Predictions
+
+- Added per-cycle uniqueness, future-over submissions, transactional settlement and live leaderboard events. The over locks on an illegal or legal first delivery.
+- The local contract accepted one of two simultaneous predictions, rejected the duplicate, and awarded three points when the predicted over finished with nine runs. Unit tests cover all bucket combinations and illegal-delivery locking.
+
+Next, add realtime chat with persisted rolling limits and genuine moderation.

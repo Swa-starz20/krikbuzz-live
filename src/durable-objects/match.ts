@@ -3,7 +3,9 @@ import {
   applyDelivery, bowlerIndex, currentInnings, newMatch, overNumber, oversText, requiredRate,
   runRate, simulatedOutcome, teams, type Ball, type BallKind, type MatchState,
 } from "../shared/cricket";
-import { errorResponse, HttpError, json } from "../server/http";
+import type { User } from "../shared/auth";
+import { errorResponse, HttpError, json, readJson } from "../server/http";
+import { initializePredictions, leaderboard, settlePredictions, submitPrediction } from "./predictions";
 
 const cadenceMs = 3_000;
 const pageSize = 128;
@@ -34,6 +36,7 @@ export class MatchRoom extends DurableObject<object> {
         event TEXT NOT NULL
       )
     `);
+    initializePredictions(this.ctx.storage.sql);
   }
 
   private latest() {
@@ -177,13 +180,19 @@ export class MatchRoom extends DurableObject<object> {
       const outcome = simulatedOutcome(seq);
       const ball = applyDelivery(match, outcome, seq, now);
       const event = JSON.stringify(ball);
-      this.ctx.storage.sql.exec(
-        "INSERT INTO deliveries VALUES (?, ?, ?, ?, ?, ?, ?)",
-        seq, match.cycle, match.cycleStart, scheduledAt, outcome.kind, outcome.runs, event,
-      );
+      const settled = this.ctx.storage.transactionSync(() => {
+        this.ctx.storage.sql.exec(
+          "INSERT INTO deliveries VALUES (?, ?, ?, ?, ?, ?, ?)",
+          seq, match.cycle, match.cycleStart, scheduledAt, outcome.kind, outcome.runs, event,
+        );
+        return settlePredictions(this.ctx.storage.sql, ball);
+      });
       const scheduled = this.ctx.storage.setAlarm(Math.max(now + 1, scheduledAt + cadenceMs));
       // The automatic storage output gate releases sends only after durable writes commit.
       this.broadcast(event);
+      if (settled || previous.cycle !== match.cycle) {
+        this.broadcast(JSON.stringify({ type: "leaderboard", ...leaderboard(this.ctx.storage.sql, match.cycle) }));
+      }
       await scheduled;
       this.cached = { seq, match };
       return seq;
@@ -204,7 +213,14 @@ export class MatchRoom extends DurableObject<object> {
       if (request.method === "POST" && url.pathname === "/simulate") {
         return json({ seq: await this.tick(Date.now()) });
       }
+      if (request.method === "POST" && url.pathname === "/predictions") {
+        const input = await readJson(request);
+        const user = input.user as User;
+        const data = input.data as Record<string, unknown>;
+        return json({ prediction: submitPrediction(this.ctx.storage.sql, this.state(this.latest()), user, data) }, 201);
+      }
       const latest = this.latest();
+      if (url.pathname === "/leaderboard") return json(leaderboard(this.ctx.storage.sql, latest?.cycle ?? 1));
       if (url.pathname === "/snapshot") return json(this.snapshot(latest, url.searchParams.has("history")));
       const rawSince = url.searchParams.get("since") ?? "0";
       const since = Number(rawSince);

@@ -60,3 +60,7 @@ At 17:10:13 UTC, a later analytics snapshot reported four successful cron invoca
 - Four scoring tests passed for extras, legal-ball accounting, strike rotation, free hits, over boundaries, innings and match results.
 - The 50-client localhost run received 400/400 live messages, replayed 30 missed deliveries across ten reconnects and saw zero missing, duplicate or out-of-order notifications. The maximum estimated local latency was 28 ms. An earlier attempt was interrupted by a local development reload.
 - Replaying from sequence zero returned all 187 generated deliveries through REST and WSS in strict order, followed by a new live ball. This crossed the 128-row internal page size.
+
+## Prediction checkpoint
+
+Two unit tests passed for all bucket scores and an illegal first delivery locking the over. The local contract verified authentication, invalid bucket and stale cycle rejection, concurrent duplicate rejection, and a single three-point settlement for a completed nine-run over.

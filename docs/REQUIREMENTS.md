@@ -6,7 +6,7 @@
 | List matches, ordered REST and WebSocket replay | Application replay across 187 rows and 50-client localhost verification. Final deployment pending. | PARTIAL |
 | Persistent three-second `demo`, T20 scoring and looping | Application alarm, deterministic scoring tests, match cycles and persisted sequences. Final deployment pending. | PARTIAL |
 | Auth signup/login, Bearer JWT and admin simulate endpoint | Persistent SQLite accounts, scrypt, signed expiring JWTs, local contract tests and role enforcement. Final simulator wiring and public test pending. | PARTIAL |
-| Prediction locking, settlement and leaderboard | Authoritative match state and concurrency tests pending | NOT IMPLEMENTED |
+| Prediction locking, settlement and leaderboard | Transactional match storage, live leaderboard and local duplicate/locking/settlement tests. Final production coverage pending. | PARTIAL |
 | Fan chat, rate limit and AI moderation | Moderation and chat service pending | NOT IMPLEMENTED |
 | Per-delivery AI commentary and grounded Q&A | Protected inference diagnostic only. Product features pending. | NOT IMPLEMENTED |
 | Responsive match centre and accessibility | Frontend and device checks pending | NOT IMPLEMENTED |
