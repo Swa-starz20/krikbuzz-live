@@ -17,4 +17,9 @@
 - The independent [GitHub-hosted run](https://github.com/Swa-starz20/krikbuzz-live/actions/runs/51630738810) delivered 600/600 live messages with a 157 ms maximum and 30 ordered reconnect deliveries. The later deployment preserved the delivery sequence and produced verified Granite commentary from persisted sequence 89.
 - The authenticated Analytics API returned 105 Worker requests and zero Worker errors at 17:05:17 UTC. Durable Object billing counters were not populated at that time. The architecture estimate remains 57,600 daily baseline SQLite writes at nominal cadence.
 
-Next, implement persistent authentication and role authorization. Continue checking cron and Durable Object usage during development. The assessment's final production test must include concurrent chat and prediction submissions.
+## Phase 1 · Persistent accounts
+
+- Added a separate application Worker configuration and SQLite-backed accounts. Signup always creates a fan. Administrator access is provisioned through a separate deployed email and password-hash binding.
+- The local HTTP contract passed concurrent duplicate signup, normalization, login, invalid passwords, invalid and expired JWTs, fan authorization and administrator authentication. The app dry-run bundle passed.
+
+Next, connect the match engine, scheduled simulation and authoritative replay. Continue checking cron and Durable Object usage during development.

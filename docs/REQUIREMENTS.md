@@ -5,7 +5,7 @@
 | `GET /api/health` | Phase 0 Worker and delivery probe | PARTIAL |
 | List matches, ordered REST and WebSocket replay | Phase 0 snapshot, SQLite log and replay harness | PARTIAL |
 | Persistent three-second `demo`, T20 scoring and looping | Phase 0 alarm and rows. Match rules and cycles pending. | PARTIAL |
-| Auth signup/login, Bearer JWT and admin simulate endpoint | Protected synthetic password diagnostic only. Application authentication pending. | NOT IMPLEMENTED |
+| Auth signup/login, Bearer JWT and admin simulate endpoint | Persistent SQLite accounts, scrypt, signed expiring JWTs, local contract tests and role enforcement. Final simulator wiring and public test pending. | PARTIAL |
 | Prediction locking, settlement and leaderboard | Authoritative match state and concurrency tests pending | NOT IMPLEMENTED |
 | Fan chat, rate limit and AI moderation | Moderation and chat service pending | NOT IMPLEMENTED |
 | Per-delivery AI commentary and grounded Q&A | Protected inference diagnostic only. Product features pending. | NOT IMPLEMENTED |

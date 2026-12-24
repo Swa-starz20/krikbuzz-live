@@ -48,3 +48,7 @@ From 17:01:48 to 17:02:49 UTC, the probe made no requests for one minute between
 On 24 December 2026 UTC, the GitHub-hosted Linux runner exercised Worker version `6e0f141a-1e5f-4cdf-9491-12fc96c11c08` with 50 clients for 62.43 seconds. All 600 expected live messages and 30 replay messages arrived, with zero missing, duplicate, or out-of-order events. Cadence min/median/max was 2,999/3,000/3,001 ms. Estimated end-to-end min/median/p95/p99/max was 116/133/144/155/157 ms. The benchmark subtracts the Worker timestamp from the runner receive wall clock and includes clock offset and transport delay. [Hosted run](https://github.com/Swa-starz20/krikbuzz-live/actions/runs/51630738810)
 
 Cloudflare Analytics sampled 105 Worker requests with no Worker errors as of 17:05:17 UTC. The queried Durable Object usage datasets returned no rows at that time. Probe-local observed SQLite size and documented write projections are available while provider-side counters populate.
+
+## Application authentication checkpoint
+
+`tests/contract/auth.mjs` passed against a local Worker on port 8788 with SQLite and disposable auth fixtures. The run covered health, validation, same-origin enforcement, simultaneous signup uniqueness, normalized account identity, login, role escalation prevention, invalid and expired JWTs, administrator bootstrap and anonymous/fan denial on the simulation route. The successful admin request reached the simulator availability check while the simulator module was pending.
