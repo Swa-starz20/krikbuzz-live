@@ -1,0 +1,14 @@
+# Requirements traceability
+
+| Assessment requirement | Implementation or planned verification | Status |
+| --- | --- | --- |
+| `GET /api/health` | Phase 0 Worker and delivery probe | PARTIAL |
+| List matches, ordered REST and WebSocket replay | Phase 0 snapshot, SQLite log and replay harness | PARTIAL |
+| Persistent three-second `demo`, T20 scoring and looping | Phase 0 alarm and rows. Match rules and cycles pending. | PARTIAL |
+| Auth signup/login, Bearer JWT and admin simulate endpoint | Protected synthetic password diagnostic only. Application authentication pending. | NOT IMPLEMENTED |
+| Prediction locking, settlement and leaderboard | Authoritative match state and concurrency tests pending | NOT IMPLEMENTED |
+| Fan chat, rate limit and AI moderation | Moderation and chat service pending | NOT IMPLEMENTED |
+| Per-delivery AI commentary and grounded Q&A | Protected inference diagnostic only. Product features pending. | NOT IMPLEMENTED |
+| Responsive match centre and accessibility | Frontend and device checks pending | NOT IMPLEMENTED |
+| Production 50-client acceptance and continued Free operation | Phase 0 timing harness exists. Public account and application acceptance pending. | BLOCKED |
+| Public GitHub and CI | New public repository verified. CI workflow configured. | PARTIAL |
