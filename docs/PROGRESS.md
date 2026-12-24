@@ -2,7 +2,7 @@
 
 ## 24 December 2026 · Phase 0
 
-**Feasibility gate status — PARTIAL.** The Free-plan probe is public. The first production WebSocket test recovered every delivery and exceeded the one-second latency limit.
+**Feasibility gate status — PASS to proceed with implementation.** The public Free-plan probe passed the independent production fan-out and replay run. Full release verification remains open.
 
 - Created a fresh `main` repository inside the workspace. An unrelated ancestor repository was detected and left alone.
 - Windows tools verified. Node.js 24.24.0, npm 11.21.3, Git 2.55.0.windows.3 and project-local Wrangler 4.177.0. System memory was 7.80 GiB total and 0.53 GiB free at the initial sample.
@@ -13,6 +13,8 @@
 - Completed OAuth, confirmed the account, and used the owner's dashboard verification of Workers Free. Registered the free `swa-starz20.workers.dev` subdomain.
 - Deployed [the public feasibility Worker](https://krikbuzz-live-feasibility.swa-starz20.workers.dev/api/health). The protected bootstrap started the alarm loop after the cron's first five minutes had produced no deliveries. The cron is configured for minute-by-minute recovery.
 - The deployed password probe passed. Cloudflare returned HTTP 410 for Llama 3.2 1B. The replacement Granite model ran on a persisted delivery and produced an unsupported player name with the initial prompt. A stricter prompt gave 11 grounded samples with measured token and neuron use.
-- The first production run delivered 600/600 messages and replayed 30 missed deliveries. Maximum observed client latency was 2,718 ms. An idle minute then yielded 21 persisted deliveries, with zero sockets at the boundaries. The independent GitHub-hosted retest and observed billing counters are pending.
+- The first production run delivered 600/600 messages and replayed 30 missed deliveries. Maximum observed client latency was 2,718 ms. An idle minute then yielded 21 persisted deliveries, with zero sockets at the boundaries.
+- The independent [GitHub-hosted run](https://github.com/Swa-starz20/krikbuzz-live/actions/runs/51630738810) delivered 600/600 live messages with a 157 ms maximum and 30 ordered reconnect deliveries. The later deployment preserved the delivery sequence and produced verified Granite commentary from persisted sequence 89.
+- The authenticated Analytics API returned 105 Worker requests and zero Worker errors at 17:05:17 UTC. Durable Object billing counters were not populated at that time. The architecture estimate remains 57,600 daily baseline SQLite writes at nominal cadence.
 
-Next, finish the public idle soak and independent 50-client retest, verify the grounded prompt in the deployed Worker, and record observed metrics. The assessment's final production test must also include concurrent chat and prediction submissions.
+Next, implement persistent authentication and role authorization. Continue checking cron and Durable Object usage during development. The assessment's final production test must include concurrent chat and prediction submissions.

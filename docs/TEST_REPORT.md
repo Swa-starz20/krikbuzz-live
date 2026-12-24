@@ -13,8 +13,8 @@
 | Public HTTPS/WSS feasibility | PASS | The [public health endpoint](https://krikbuzz-live-feasibility.swa-starz20.workers.dev/api/health) returned HTTP 200 and actual WSS connections completed |
 | Production simulator, persistence and replay | PARTIAL | Protected one-time bootstrap followed by automatic alarms and 30 recovered deliveries. Longer idle verification and cron recovery pending. |
 | Production password KDF | PASS | Two scrypt derivations matched on the Free Worker. Measured client round trip was 1,230 ms. |
-| Production Workers AI | PARTIAL | Granite inference ran on persisted sequence 2. The initial prompt hallucinated a player. A strict rephrasing prompt passed 11 direct API samples. |
-| Production 50-client probe | PARTIAL | All 600 live messages and 30 replayed deliveries arrived in order. The maximum receive delay exceeded 1,000 ms. |
+| Production Workers AI connectivity and grounded sample | PASS | The strict Granite prompt passed 11 direct API samples and returned a factual response on deployed delivery 89. |
+| Production 50-client feasibility probe | PASS | Independent hosted test received 600/600 live deliveries within 157 ms maximum and replayed 30 missed balls. Earlier Windows run exceeded one second. |
 | Production application 50-client acceptance run | NOT IMPLEMENTED | Full application and concurrent chat/prediction scenarios pending |
 
 ## Local delivery measurements
@@ -42,3 +42,9 @@ The latency assertion failed. The Windows host compared its receive wall clock w
 ## Unattended simulator sample
 
 From 17:01:48 to 17:02:49 UTC, the probe made no requests for one minute between two snapshots. Both snapshots reported zero sockets. The sequence advanced from 32 to 53, and the subsequent REST replay returned all 21 rows in order. Consecutive deliveries were 2,999 to 3,001 ms apart. SQLite occupied 16,384 bytes at both boundaries. The initial 12,288 bytes included schema overhead.
+
+## Independent production run
+
+On 24 December 2026 UTC, the GitHub-hosted Linux runner exercised Worker version `6e0f141a-1e5f-4cdf-9491-12fc96c11c08` with 50 clients for 62.43 seconds. All 600 expected live messages and 30 replay messages arrived, with zero missing, duplicate, or out-of-order events. Cadence min/median/max was 2,999/3,000/3,001 ms. Estimated end-to-end min/median/p95/p99/max was 116/133/144/155/157 ms. The benchmark subtracts the Worker timestamp from the runner receive wall clock and includes clock offset and transport delay. [Hosted run](https://github.com/Swa-starz20/krikbuzz-live/actions/runs/51630738810)
+
+Cloudflare Analytics sampled 105 Worker requests with no Worker errors as of 17:05:17 UTC. The queried Durable Object usage datasets returned no rows at that time. Probe-local observed SQLite size and documented write projections are available while provider-side counters populate.
