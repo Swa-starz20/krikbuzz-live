@@ -10,9 +10,11 @@
 | Local 50-client delivery and replay | PASS | 400/400 live deliveries, 30 missed deliveries recovered over ten reconnects, zero missing/duplicate/out-of-order events |
 | Local persistence across emulator restart | PASS | Sequence moved from 81 to 97. Replay recovered sequence 81 with its original timestamp. |
 | Synthetic password KDF on local workerd | PASS | Two OWASP-strength scrypt operations returned matching keys in 2,030 ms elapsed. Free-plan runtime limits remain unverified. |
-| Public HTTPS/WSS feasibility | BLOCKED | Wrangler requires Cloudflare sign-in |
-| Production simulator, persistence and replay | BLOCKED | Public deployment pending |
-| Production password KDF and Workers AI | BLOCKED | Public deployment and actual provider measurements pending |
+| Public HTTPS/WSS feasibility | PASS | The [public health endpoint](https://krikbuzz-live-feasibility.swa-starz20.workers.dev/api/health) returned HTTP 200 and actual WSS connections completed |
+| Production simulator, persistence and replay | PARTIAL | Protected one-time bootstrap followed by automatic alarms and 30 recovered deliveries. Longer idle verification and cron recovery pending. |
+| Production password KDF | PASS | Two scrypt derivations matched on the Free Worker. Measured client round trip was 1,230 ms. |
+| Production Workers AI | PARTIAL | Granite inference ran on persisted sequence 2. The initial prompt hallucinated a player. A strict rephrasing prompt passed 11 direct API samples. |
+| Production 50-client probe | PARTIAL | All 600 live messages and 30 replayed deliveries arrived in order. The maximum receive delay exceeded 1,000 ms. |
 | Production application 50-client acceptance run | NOT IMPLEMENTED | Full application and concurrent chat/prediction scenarios pending |
 
 ## Local delivery measurements
@@ -23,4 +25,20 @@
 | 50 | 8 | 50.39 s | 3 | 2,973 / 3,000 / 3,018 ms | 11 / 34 / 879 / 970 / 985 ms |
 | 50, after restart | 8 | 48.96 s | 4 | 2,989 / 2,997 / 3,010 ms | 8 / 14 / 26 / 34 / 35 ms |
 
-These runs used actual loopback WebSockets and local workerd. The probe measures client receive time minus the Worker timestamp before the durable write. Remote results include clock skew and network transit. Local cadence varied slightly around three seconds. Free-plan production behavior and latency remain unverified.
+These runs used actual loopback WebSockets and local workerd. The probe measures client receive time minus the Worker timestamp before the durable write. Remote results include clock skew and network transit. Local cadence varied slightly around three seconds.
+
+## First production delivery measurement
+
+On 24 December 2026 UTC, Worker version `4a1cd2d3-7d9d-4cdb-b2e5-be1ddcda8c17` served 50 actual WSS clients for 66.75 seconds. Each received 12 live deliveries. Ten clients independently disconnected, recovered three missed balls each in sequence and resumed live updates. There were zero missing, duplicate or out-of-order messages.
+
+| Metric | Result |
+| --- | ---: |
+| Observed cadence min / median / max | 2,999 / 3,000 / 3,001 ms |
+| Live latency min / median | 123 / 183 ms |
+| Live latency p95 / p99 / max | 853 / 1,473 / 2,718 ms |
+
+The latency assertion failed. The Windows host compared its receive wall clock with the Worker timestamp before commit, so the result includes clock offset, network delay and client event-loop delay. The Phase 0 Worker has no chat or prediction traffic.
+
+## Unattended simulator sample
+
+From 17:01:48 to 17:02:49 UTC, the probe made no requests for one minute between two snapshots. Both snapshots reported zero sockets. The sequence advanced from 32 to 53, and the subsequent REST replay returned all 21 rows in order. Consecutive deliveries were 2,999 to 3,001 ms apart. SQLite occupied 16,384 bytes at both boundaries. The initial 12,288 bytes included schema overhead.

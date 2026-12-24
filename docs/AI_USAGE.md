@@ -2,4 +2,8 @@
 
 Codex assisted with infrastructure research, probe implementation, verification and documentation.
 
-Runtime candidate is Cloudflare Workers AI `@cf/meta/llama-3.2-1b-instruct`. The protected probe submits a fixed synthetic delivery batch. No actual inference, token counts, moderation accuracy or full commentary coverage has been measured. The planning estimate and assumptions are in [architecture](../ARCHITECTURE.md#published-limits-and-project-estimates).
+Cloudflare returned HTTP 410 for the original Llama 3.2 1B candidate because it was retired on 20 November 2026. [Cloudflare retirement notice](https://developers.cloudflare.com/changelog/post/2026-11-05-planned-model-deprecations/)
+
+The replacement `@cf/ibm-granite/granite-4.0-h-micro` ran on the Free Worker with the actual result of persisted delivery 2. The first prompt added an unsupported player and shot detail, so the output is diagnostic evidence only. Three multi-delivery prompt samples either copied labels or dropped and reordered outcomes.
+
+Eleven single-delivery rephrasing trials returned grounded phrases. Reported cost ranged from 0.1106 to 0.1621 neurons per request, averaging 0.1325. The sample projects to about 3,816 neurons/day at 28,800 deliveries before retries and interactive features. The highest sampled cost projects to about 4,668 neurons/day. These are extrapolations from a small sample. Deployment-wide coverage, retry rates, moderation and Q&A usage still need tests.

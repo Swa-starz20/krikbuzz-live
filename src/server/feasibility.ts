@@ -2,12 +2,21 @@ import { DurableObject } from "cloudflare:workers";
 import { scrypt, timingSafeEqual } from "node:crypto";
 
 const intervalMs = 3_000;
-const aiModel = "@cf/meta/llama-3.2-1b-instruct";
+const aiModel = "@cf/ibm-granite/granite-4.0-h-micro";
 const outcomes = ["dot", "single", "two", "four", "wicket", "six"] as const;
 const internalOrigin = "https://simulator.internal";
+type Outcome = typeof outcomes[number];
+const facts: Record<Outcome, string> = {
+  dot: "No runs were scored",
+  single: "One run was scored",
+  two: "Two runs were scored",
+  four: "The batter scored four runs",
+  wicket: "A wicket fell",
+  six: "The batter scored six runs",
+};
 
 type ProbeEnv = Env & { PROBE_SECRET?: string };
-type BallRow = { seq: number; scheduled_at: number; created_at: number; outcome: string };
+type BallRow = { seq: number; scheduled_at: number; created_at: number; outcome: Outcome };
 
 function publicBall(row: BallRow) {
   return {
@@ -46,6 +55,12 @@ async function diagnostics(request: Request, env: ProbeEnv) {
   const kind = new URL(request.url).pathname.split("/").at(-1);
   const started = Date.now();
   try {
+    if (kind === "storage") {
+      return await env.SIMULATOR.getByName("demo").fetch(internalOrigin + "/metrics");
+    }
+    if (kind === "start") {
+      return await env.SIMULATOR.getByName("demo").fetch(internalOrigin + "/start", { method: "POST" });
+    }
     if (kind === "password") {
       const salt = crypto.getRandomValues(new Uint8Array(16));
       const first = await deriveKey(salt);
@@ -53,15 +68,18 @@ async function diagnostics(request: Request, env: ProbeEnv) {
       return Response.json({ ok: timingSafeEqual(first, second), scheme: "scrypt", elapsedMs: Date.now() - started });
     }
     if (kind === "ai") {
+      const snapshot = await env.SIMULATOR.getByName("demo").fetch(internalOrigin + "/snapshot");
+      const { latest } = await snapshot.json<{ latest: ReturnType<typeof publicBall> | null }>();
+      if (latest === null) return Response.json({ error: "No delivery is available yet" }, { status: 409 });
       const result = await env.AI.run(aiModel, {
-        messages: [{
-          role: "user",
-          content: "Write a short cricket commentary line for each ball outcome in order. Use at most six words each and separate lines with newlines. No numbering or invented details. dot; four; single; wicket; six; two; dot; four; two; wicket; single; six.",
-        }],
-        max_tokens: 110,
-        temperature: 0.2,
+        messages: [
+          { role: "system", content: "Rephrase the supplied cricket result in 3-9 words. Do not add a player, shot, location, match state, or any fact. Return only the line." },
+          { role: "user", content: facts[latest.outcome] },
+        ],
+        max_tokens: 22,
+        temperature: 0.15,
       });
-      return Response.json({ model: aiModel, result, elapsedMs: Date.now() - started });
+      return Response.json({ model: aiModel, delivery: latest, result, elapsedMs: Date.now() - started });
     }
   } catch {
     return Response.json({ error: "Diagnostic unavailable", kind }, { status: 503 });
@@ -112,6 +130,15 @@ export class FeasibilitySimulator extends DurableObject<ProbeEnv> {
       return new Response(null, { status: 204 });
     }
     const latest = this.latest();
+    if (url.pathname === "/metrics") {
+      return Response.json({
+        seq: latest?.seq ?? 0,
+        latest: latest ? publicBall(latest) : null,
+        databaseBytes: this.ctx.storage.sql.databaseSize,
+        connectedSockets: this.ctx.getWebSockets().length,
+        nextAlarmAt: await this.ctx.storage.getAlarm(),
+      }, { headers: { "Cache-Control": "no-store" } });
+    }
     if (url.pathname === "/snapshot") {
       return Response.json({ id: "demo", seq: latest?.seq ?? 0, latest: latest ? publicBall(latest) : null });
     }

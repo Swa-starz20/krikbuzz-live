@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { monitorEventLoopDelay } from "node:perf_hooks";
 import { setTimeout as delay } from "node:timers/promises";
 
 const target = new URL(process.argv[2] ?? "http://127.0.0.1:8787");
@@ -19,6 +20,8 @@ const history = async (since) => (await get(`/api/matches/demo/balls?since=${sin
 const startedAt = Date.now();
 const sockets = new Set();
 const failures = [];
+const eventLoop = monitorEventLoopDelay({ resolution: 10 });
+eventLoop.enable();
 
 async function until(predicate, timeoutMs) {
   const stop = Date.now() + timeoutMs;
@@ -82,6 +85,14 @@ try {
     .map((ball) => ball.receivedAt - ball.createdAt));
   assert.equal(latencies.length, deliveries * clientCount);
   const timings = distribution(latencies);
+  const deliveriesBySequence = Array.from({ length: deliveries }, (_, index) => {
+    const seq = liveFloor + index + 1;
+    const samples = clients.map(({ seen }) => {
+      const ball = seen.get(seq);
+      return ball.receivedAt - ball.createdAt;
+    });
+    return { seq, late: samples.filter((ms) => ms > 1_000).length, ...distribution(samples) };
+  });
 
   const gapClients = clients.slice(0, Math.max(1, Math.floor(clientCount / 5)));
   for (const client of gapClients) {
@@ -109,6 +120,12 @@ try {
     reconnectClients: resumed.length, replayed, missing: 0, duplicates: 0, outOfOrder: 0,
     observedCadenceMs: maxCadence,
     estimatedLiveLatencyMs: timings,
+    lateLiveMessages: latencies.filter((ms) => ms > 1_000).length,
+    deliveriesBySequence,
+    clientEventLoopDelayMs: {
+      p99: Math.round(eventLoop.percentile(99) / 1e6),
+      max: Math.round(eventLoop.max / 1e6),
+    },
     latencyMethod: "Local receive wall clock minus Worker pre-commit timestamp; includes clock skew and network.",
   }, null, 2));
   assert.ok(timings.max <= 1_000, "One or more live deliveries exceeded 1,000 ms");
@@ -121,10 +138,15 @@ try {
         headers: { Authorization: `Bearer ${secret}` },
       });
       if (kind === "password") assert.equal(result.ok, true);
-      else assert.ok(result.result.response?.trim(), "Workers AI returned no commentary");
+      else {
+        const commentary = result.result.response ?? result.result.choices?.[0]?.message?.content;
+        assert.ok(commentary?.trim(), "Workers AI returned no commentary");
+        assert.ok(Number.isSafeInteger(result.delivery?.seq), "Commentary has no delivery sequence");
+      }
       console.log(JSON.stringify(result, null, 2));
     }
   }
 } finally {
+  eventLoop.disable();
   for (const client of sockets) client.close(1000);
 }

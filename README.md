@@ -2,7 +2,7 @@
 
 Krikbuzz Live is a planned mobile-first cricket match centre with a persistent T20 simulation, live scoring, reconnection replay and grounded AI features. This checkpoint contains the Phase 0 Cloudflare feasibility Worker and its measurement script.
 
-The public source repository is [Swa-starz20/krikbuzz-live](https://github.com/Swa-starz20/krikbuzz-live). The public deployment is pending Cloudflare sign-in.
+The public source repository is [Swa-starz20/krikbuzz-live](https://github.com/Swa-starz20/krikbuzz-live). The [deployed Free-plan feasibility Worker](https://krikbuzz-live-feasibility.swa-starz20.workers.dev/api/health) serves the Phase 0 probe.
 
 ## Run the feasibility probe
 
@@ -44,5 +44,7 @@ Store a randomly generated `PROBE_SECRET` with `npm exec -- wrangler secret put 
 | `/ws?matchId=demo&since=<seq>` | Ordered replay followed by new delivery events |
 | `POST /_probe/password` | Protected synthetic KDF check |
 | `POST /_probe/ai` | Protected Workers AI inference check |
+| `POST /_probe/storage` | Protected SQLite footprint, current sequence, sockets and next alarm |
+| `POST /_probe/start` | Protected idempotent bootstrap if the new cron has yet to propagate |
 
 See [architecture and quota model](ARCHITECTURE.md), [verification results](docs/TEST_REPORT.md) and [handoff](docs/HANDOFF.md).
