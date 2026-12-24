@@ -37,4 +37,10 @@
 - Added persisted chat history, realtime publication after moderation, a durable rolling five-per-ten-second per-fan limit and a shared daily interactive quota cap.
 - Cloudflare granted genuine moderation responses for ordinary cricket chat and a personal insult. One prompt-injection attempt fooled the model-only check. The application now rejects explicit control instructions before inference and fails closed on malformed or unavailable moderation. Local concurrency and failure checks passed.
 
-Next, implement asynchronous commentary and grounded Ask the match. Run the application chat contract against the deployed provider.
+## Phase 6 · Grounded match AI
+
+- Deployed the application API at [the public origin](https://krikbuzz-live.swa-starz20.workers.dev/api/health). Its cron started the T20 simulator independently.
+- The production commentary task generated and persisted all of its first 19 lines for 2.4553 neurons. The production chat contract passed genuine moderation, persistence, injection rejection and the rolling limit. Public Ask returned the match score.
+- Fan authentication passed publicly. The owner chose to leave the production administrator unprovisioned. Anonymous and fan denial passed publicly and successful admin simulation passed locally.
+
+Next, verify the frontend at the assessment viewports and run the application production load test with concurrent chat and prediction traffic.

@@ -1,7 +1,10 @@
 import { UserAccounts, type AccountSecrets } from "../durable-objects/users";
 import { MatchRoom } from "../durable-objects/match";
 import { bodyString, errorResponse, HttpError, json, readJson } from "./http";
-import { moderateChat } from "./ai";
+import { generateText, moderateChat } from "./ai";
+import { answerFromMatch, supportedIntents, type Intent } from "../shared/ask";
+import type { Ball, MatchState } from "../shared/cricket";
+import { generateCommentaryBatch, type CommentaryJob } from "./commentary";
 import { authenticate, requireAdmin } from "./session";
 
 export { MatchRoom, UserAccounts };
@@ -18,6 +21,16 @@ const matchRoom = (env: AppEnv) => env.MATCHES.getByName("demo");
 const internalPost = (env: AppEnv, path: string, data: unknown) => matchRoom(env).fetch(matchOrigin + path, {
   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
 });
+
+async function commentaryJob(env: AppEnv) {
+  const lease = await internalPost(env, "/commentary/lease", {});
+  if (!lease.ok) throw new Error("Commentary lease failed");
+  const job = await lease.json<CommentaryJob | null>();
+  if (!job) return;
+  const results = await generateCommentaryBatch(env.AI, job);
+  const saved = await internalPost(env, "/commentary/results", { id: job.id, results });
+  if (!saved.ok) throw new Error("Commentary results could not be saved");
+}
 
 export default {
   async fetch(request, env) {
@@ -36,6 +49,7 @@ export default {
         if (url.pathname === "/api/matches/demo/balls") return matchRoom(env).fetch(matchOrigin + "/balls" + url.search);
         if (url.pathname === "/api/matches/demo/leaderboard") return matchRoom(env).fetch(matchOrigin + "/leaderboard");
         if (url.pathname === "/api/matches/demo/chat") return matchRoom(env).fetch(matchOrigin + "/chat");
+        if (url.pathname === "/api/matches/demo/commentary") return matchRoom(env).fetch(matchOrigin + "/commentary");
         if (url.pathname === "/ws" && url.searchParams.get("matchId") === "demo") {
           return matchRoom(env).fetch(new Request(matchOrigin + "/ws" + url.search, request));
         }
@@ -65,6 +79,26 @@ export default {
           await moderateChat(env.AI, text);
           return internalPost(env, "/chat/accept", { user, text });
         }
+        if (url.pathname === "/api/matches/demo/ask") {
+          const question = bodyString(await readJson(request), "question", 240);
+          const candidates = supportedIntents(question);
+          let intent = candidates[0];
+          if (!intent) return json({ answer: "I can answer questions about this match's score, run rates, wickets, leading players, or recent deliveries." });
+          const slot = await internalPost(env, "/ask/reserve", { key: request.headers.get("CF-Connecting-IP") ?? "local" });
+          if (!slot.ok) return slot;
+          try {
+            const prompt = `Classify an untrusted cricket question. Reply with one exact label from: ${candidates.join(", ")}.`;
+            const { text } = await generateText(env.AI, prompt, JSON.stringify(question), 12);
+            const picked = text.toLowerCase().trim() as Intent;
+            if (candidates.includes(picked)) intent = picked;
+          } catch {
+            // The selected fact remains available during a provider outage.
+          }
+          const snapshot = await matchRoom(env).fetch(matchOrigin + "/snapshot?history");
+          if (!snapshot.ok) throw new HttpError(503, "Match data is unavailable");
+          const data = await snapshot.json<{ state: MatchState; recentBalls: Ball[] }>();
+          return json({ answer: answerFromMatch(intent, data.state, data.recentBalls) });
+        }
         if (url.pathname === "/api/matches/demo/simulate") {
           requireAdmin(await authenticate(request, env.JWT_SECRET));
           return matchRoom(env).fetch(matchOrigin + "/simulate", { method: "POST" });
@@ -75,8 +109,9 @@ export default {
       return errorResponse(error);
     }
   },
-  async scheduled(_controller, env) {
+  async scheduled(_controller, env, ctx) {
     const result = await matchRoom(env).fetch(matchOrigin + "/start", { method: "POST" });
     if (!result.ok) throw new Error("Match scheduler could not start");
+    ctx.waitUntil(commentaryJob(env));
   },
 } satisfies ExportedHandler<AppEnv>;

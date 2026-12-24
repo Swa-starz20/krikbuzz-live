@@ -68,3 +68,10 @@ Two unit tests passed for all bucket scores and an illegal first delivery lockin
 ## Chat checkpoint
 
 The local contract passed unauthenticated denial, the prompt-injection rule, fail-closed behavior without a model, absence of rejected messages from history, and one HTTP 429 out of six simultaneous submissions. Direct Workers AI samples classified a personal insult as abusive, ordinary cricket criticism as safe, and one injected threat incorrectly as safe. The application adds a deterministic control-instruction check. The public application moderation test remains pending.
+
+## Public application AI and auth
+
+- The production chat contract passed with the live Workers AI binding, including benign chat persisted, a personal insult rejected with HTTP 422, injection blocked, and exactly one HTTP 429 from six parallel requests.
+- The production fan authentication contract passed. Production administrator provisioning was declined by the project owner, so successful admin simulation was verified with the local provisioned administrator.
+- The first published commentary batch persisted 19 verified lines for 19 processed deliveries, with no model failures or retries. Cloudflare reported 2.4553 neurons in aggregate. At observation time the match had reached sequence 37 and the next batch had not yet run.
+- Local grounding tests covered refusing injected and unsupported questions, exact score generation and commentary rejection for invented players, locations or run counts. The live app answered a production score request using its recorded score.

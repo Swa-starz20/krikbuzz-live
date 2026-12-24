@@ -7,6 +7,10 @@ import type { User } from "../shared/auth";
 import { errorResponse, HttpError, json, readJson } from "../server/http";
 import { initializePredictions, leaderboard, settlePredictions, submitPrediction } from "./predictions";
 import { appendChat, initializeChat, recentChat, reserveInteractive } from "./chat";
+import {
+  commentaryLease, commentaryStatus, completeCommentary, initializeCommentary, recentCommentary,
+  type CommentaryResult,
+} from "./commentary";
 
 const cadenceMs = 3_000;
 const pageSize = 128;
@@ -39,6 +43,7 @@ export class MatchRoom extends DurableObject<object> {
     `);
     initializePredictions(this.ctx.storage.sql);
     initializeChat(this.ctx.storage.sql);
+    initializeCommentary(this.ctx.storage.sql);
   }
 
   private latest() {
@@ -99,6 +104,8 @@ export class MatchRoom extends DurableObject<object> {
       bowler: bowlingTeam.players[bowlerIndex(inning.legalBalls)],
       nextOver: inning.overDeliveries === 0 ? overNumber(inning.legalBalls) : overNumber(inning.legalBalls) + 1,
       recentBalls: history,
+      commentary: includeHistory ? recentCommentary(this.ctx.storage.sql) : [],
+      commentaryStatus: includeHistory ? commentaryStatus(this.ctx.storage.sql) : null,
       latest: latest ? JSON.parse(latest.event) as Ball : null,
     };
   }
@@ -226,6 +233,11 @@ export class MatchRoom extends DurableObject<object> {
         this.ctx.storage.transactionSync(() => reserveInteractive(this.ctx.storage.sql, `chat:${userId}`, Date.now(), 5, 10_000));
         return new Response(null, { status: 204 });
       }
+      if (request.method === "POST" && url.pathname === "/ask/reserve") {
+        const { key } = await readJson(request);
+        this.ctx.storage.transactionSync(() => reserveInteractive(this.ctx.storage.sql, `ask:${key}`, Date.now(), 4, 60_000));
+        return new Response(null, { status: 204 });
+      }
       if (request.method === "POST" && url.pathname === "/chat/accept") {
         const input = await readJson(request);
         const message = appendChat(this.ctx.storage.sql, input.user as User, input.text as string, Date.now());
@@ -233,7 +245,20 @@ export class MatchRoom extends DurableObject<object> {
         return json({ message }, 201);
       }
       if (url.pathname === "/chat") return json({ messages: recentChat(this.ctx.storage.sql) });
+      if (request.method === "POST" && url.pathname === "/commentary/lease") {
+        return json(this.ctx.storage.transactionSync(() => commentaryLease(this.ctx.storage.sql, Date.now())));
+      }
+      if (request.method === "POST" && url.pathname === "/commentary/results") {
+        const { id, results } = await readJson(request);
+        const updates = this.ctx.storage.transactionSync(() =>
+          completeCommentary(this.ctx.storage.sql, id as string, results as CommentaryResult[]));
+        if (updates.length) this.broadcast(JSON.stringify({ type: "commentary", updates }));
+        return new Response(null, { status: 204 });
+      }
       const latest = this.latest();
+      if (url.pathname === "/commentary") {
+        return json({ commentary: recentCommentary(this.ctx.storage.sql), status: commentaryStatus(this.ctx.storage.sql) });
+      }
       if (url.pathname === "/leaderboard") return json(leaderboard(this.ctx.storage.sql, latest?.cycle ?? 1));
       if (url.pathname === "/snapshot") return json(this.snapshot(latest, url.searchParams.has("history")));
       const rawSince = url.searchParams.get("since") ?? "0";
