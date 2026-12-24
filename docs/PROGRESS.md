@@ -32,4 +32,9 @@
 - Added per-cycle uniqueness, future-over submissions, transactional settlement and live leaderboard events. The over locks on an illegal or legal first delivery.
 - The local contract accepted one of two simultaneous predictions, rejected the duplicate, and awarded three points when the predicted over finished with nine runs. Unit tests cover all bucket combinations and illegal-delivery locking.
 
-Next, add realtime chat with persisted rolling limits and genuine moderation.
+## Phase 5 · Fan chat
+
+- Added persisted chat history, realtime publication after moderation, a durable rolling five-per-ten-second per-fan limit and a shared daily interactive quota cap.
+- Cloudflare granted genuine moderation responses for ordinary cricket chat and a personal insult. One prompt-injection attempt fooled the model-only check. The application now rejects explicit control instructions before inference and fails closed on malformed or unavailable moderation. Local concurrency and failure checks passed.
+
+Next, implement asynchronous commentary and grounded Ask the match. Run the application chat contract against the deployed provider.

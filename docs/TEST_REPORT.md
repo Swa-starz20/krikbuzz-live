@@ -64,3 +64,7 @@ At 17:10:13 UTC, a later analytics snapshot reported four successful cron invoca
 ## Prediction checkpoint
 
 Two unit tests passed for all bucket scores and an illegal first delivery locking the over. The local contract verified authentication, invalid bucket and stale cycle rejection, concurrent duplicate rejection, and a single three-point settlement for a completed nine-run over.
+
+## Chat checkpoint
+
+The local contract passed unauthenticated denial, the prompt-injection rule, fail-closed behavior without a model, absence of rejected messages from history, and one HTTP 429 out of six simultaneous submissions. Direct Workers AI samples classified a personal insult as abusive, ordinary cricket criticism as safe, and one injected threat incorrectly as safe. The application adds a deterministic control-instruction check. The public application moderation test remains pending.

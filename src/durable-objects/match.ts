@@ -6,6 +6,7 @@ import {
 import type { User } from "../shared/auth";
 import { errorResponse, HttpError, json, readJson } from "../server/http";
 import { initializePredictions, leaderboard, settlePredictions, submitPrediction } from "./predictions";
+import { appendChat, initializeChat, recentChat, reserveInteractive } from "./chat";
 
 const cadenceMs = 3_000;
 const pageSize = 128;
@@ -37,6 +38,7 @@ export class MatchRoom extends DurableObject<object> {
       )
     `);
     initializePredictions(this.ctx.storage.sql);
+    initializeChat(this.ctx.storage.sql);
   }
 
   private latest() {
@@ -219,6 +221,18 @@ export class MatchRoom extends DurableObject<object> {
         const data = input.data as Record<string, unknown>;
         return json({ prediction: submitPrediction(this.ctx.storage.sql, this.state(this.latest()), user, data) }, 201);
       }
+      if (request.method === "POST" && url.pathname === "/chat/reserve") {
+        const { userId } = await readJson(request);
+        this.ctx.storage.transactionSync(() => reserveInteractive(this.ctx.storage.sql, `chat:${userId}`, Date.now(), 5, 10_000));
+        return new Response(null, { status: 204 });
+      }
+      if (request.method === "POST" && url.pathname === "/chat/accept") {
+        const input = await readJson(request);
+        const message = appendChat(this.ctx.storage.sql, input.user as User, input.text as string, Date.now());
+        this.broadcast(JSON.stringify({ type: "chat", message }));
+        return json({ message }, 201);
+      }
+      if (url.pathname === "/chat") return json({ messages: recentChat(this.ctx.storage.sql) });
       const latest = this.latest();
       if (url.pathname === "/leaderboard") return json(leaderboard(this.ctx.storage.sql, latest?.cycle ?? 1));
       if (url.pathname === "/snapshot") return json(this.snapshot(latest, url.searchParams.has("history")));

@@ -1,6 +1,7 @@
 import { UserAccounts, type AccountSecrets } from "../durable-objects/users";
 import { MatchRoom } from "../durable-objects/match";
-import { errorResponse, HttpError, json, readJson } from "./http";
+import { bodyString, errorResponse, HttpError, json, readJson } from "./http";
+import { moderateChat } from "./ai";
 import { authenticate, requireAdmin } from "./session";
 
 export { MatchRoom, UserAccounts };
@@ -8,10 +9,15 @@ export { MatchRoom, UserAccounts };
 interface AppEnv extends AccountSecrets {
   USERS: DurableObjectNamespace<UserAccounts>;
   MATCHES: DurableObjectNamespace<MatchRoom>;
+  AI: Ai;
 }
 
 const matchOrigin = "https://match.internal";
 const matchRoom = (env: AppEnv) => env.MATCHES.getByName("demo");
+
+const internalPost = (env: AppEnv, path: string, data: unknown) => matchRoom(env).fetch(matchOrigin + path, {
+  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
+});
 
 export default {
   async fetch(request, env) {
@@ -29,6 +35,7 @@ export default {
         if (url.pathname === "/api/matches/demo") return matchRoom(env).fetch(matchOrigin + "/snapshot?history");
         if (url.pathname === "/api/matches/demo/balls") return matchRoom(env).fetch(matchOrigin + "/balls" + url.search);
         if (url.pathname === "/api/matches/demo/leaderboard") return matchRoom(env).fetch(matchOrigin + "/leaderboard");
+        if (url.pathname === "/api/matches/demo/chat") return matchRoom(env).fetch(matchOrigin + "/chat");
         if (url.pathname === "/ws" && url.searchParams.get("matchId") === "demo") {
           return matchRoom(env).fetch(new Request(matchOrigin + "/ws" + url.search, request));
         }
@@ -45,9 +52,18 @@ export default {
         if (url.pathname === "/api/matches/demo/predictions") {
           const user = await authenticate(request, env.JWT_SECRET);
           const data = await readJson(request);
-          return matchRoom(env).fetch(matchOrigin + "/predictions", {
-            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user, data }),
-          });
+          return internalPost(env, "/predictions", { user, data });
+        }
+        if (url.pathname === "/api/matches/demo/chat") {
+          const user = await authenticate(request, env.JWT_SECRET);
+          const text = bodyString(await readJson(request), "text", 360).normalize("NFKC").trim();
+          if (!text || text.length > 360 || /[\u0000-\u001f\u007f-\u009f]/u.test(text)) {
+            throw new HttpError(400, "Invalid chat message");
+          }
+          const slot = await internalPost(env, "/chat/reserve", { userId: user.id });
+          if (!slot.ok) return slot;
+          await moderateChat(env.AI, text);
+          return internalPost(env, "/chat/accept", { user, text });
         }
         if (url.pathname === "/api/matches/demo/simulate") {
           requireAdmin(await authenticate(request, env.JWT_SECRET));
