@@ -48,4 +48,11 @@
 - Shipped the React match centre at the same public origin as the API. Playwright verified 360, 390, 768 and 1280 CSS pixels, live updates, scorecard, signup, login, prediction, chat, Ask and reconnect.
 - Verified the service worker, manifest, offline reload, cached scorecard and last-updated indicator in a real browser. Production commentary had 152 valid lines for 152 processed deliveries at sequence 163.
 
-Next, complete the hosted application production load test with concurrent chat and prediction traffic and verify the release checkpoint.
+## Release checkpoint
+
+- The public Worker version `a1174a61-5eb1-40d3-8099-579ee4d533ef` passed the [final application acceptance run](https://github.com/Swa-starz20/krikbuzz-live/actions/runs/51637905485). It delivered all 600 live messages to 50 clients, replayed 30 missed deliveries, and recorded a maximum live latency of 590 ms. Concurrent moderated chat and prediction submissions succeeded.
+- The final cadence samples were 2,949–2,951 ms. The public simulator entered cycle 2 with the sequence still increasing. Production chat from the final run remained persisted, and its prediction settled for three points.
+- The final browser check verified fresh guest access, offline reload, cached scorecard and fonts, and return to realtime. The feasibility worker was archived with its stored sequence 948 preserved. The application alone continues its simulation.
+- The production commentary cursor reached 332 with 332 verified results, zero permanently unavailable results and 42.782 measured neurons.
+
+The application and repository are public. Review [the handoff](HANDOFF.md) for the remaining submission limitations. Production admin provisioning is intentionally unperformed, and availability through the end of January is still to be observed.

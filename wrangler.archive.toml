@@ -1,0 +1,23 @@
+name = "krikbuzz-live-feasibility"
+main = "src/server/feasibility.ts"
+compatibility_date = "2026-12-23"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+preview_urls = false
+
+[vars]
+ARCHIVE_FEASIBILITY = "1"
+
+[ai]
+binding = "AI"
+
+[[durable_objects.bindings]]
+name = "SIMULATOR"
+class_name = "FeasibilitySimulator"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["FeasibilitySimulator"]
+
+[triggers]
+crons = []

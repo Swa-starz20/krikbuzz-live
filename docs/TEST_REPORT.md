@@ -15,7 +15,7 @@
 | Production password KDF | PASS | Two scrypt derivations matched on the Free Worker. Measured client round trip was 1,230 ms. |
 | Production Workers AI connectivity and grounded sample | PASS | The strict Granite prompt passed 11 direct API samples and returned a factual response on deployed delivery 89. |
 | Production 50-client feasibility probe | PASS | Independent hosted test received 600/600 live deliveries within 157 ms maximum and replayed 30 missed balls. Earlier Windows run exceeded one second. |
-| Production application 50-client acceptance run | NOT IMPLEMENTED | Full application and concurrent chat/prediction scenarios pending |
+| Production application 50-client acceptance run | PASS | Final release delivered 600/600 live messages within 590 ms maximum, with successful authenticated chat and prediction traffic |
 
 ## Local delivery measurements
 
@@ -83,3 +83,33 @@ The local contract passed unauthenticated denial, the prompt-injection rule, fai
 - Used a disposable browser account to verify signup, login, prediction submission, accepted realtime chat, grounded score Q&A, and disconnect/reconnect.
 - On version `19f399dc-9264-4e7c-96be-2d06c93c58e8`, the manifest and service worker were active. A fully offline reload displayed the previous score, last-updated time, and scorecard. Re-enabling network restored the live connection.
 - The public HTML returned HTTP 200 with its Content Security Policy applied.
+
+## Application production acceptance
+
+The GitHub-hosted Linux run on 24 December 2026 reached the actual public WSS endpoint with 50 connections for 63.73 seconds. It received all 600 expected live messages across 12 deliveries and all 30 historical messages across ten reconnects. There were zero missing, duplicate, out-of-order or late live messages. An authenticated prediction and a genuinely moderated chat submission both succeeded during the live measurement. [Acceptance run](https://github.com/Swa-starz20/krikbuzz-live/actions/runs/51637100584)
+
+| Production measurement | Result |
+| --- | ---: |
+| Observed delivery cadence min / median / max | 2,999 / 3,000 / 3,001 ms |
+| Client latency min / median / p95 / p99 / max | 92 / 97 / 102 / 111 / 260 ms |
+| Independent clients and reconnects | 50 / 10 |
+| Complete live deliveries and reconnect replay | 600 / 30 |
+
+Latency measures the runner receive time minus the timestamp before commit on the Worker. This includes clock offset, network and runner scheduling. Results describe this observed runner and workload. The earlier Phase 0 Windows test's 2,718 ms outlier remains in the report.
+
+### Final deployment retest
+
+Worker version `a1174a61-5eb1-40d3-8099-579ee4d533ef` passed the same test after the offline font cache and application cadence update. The 50 clients received all 600 live messages and ten reconnecting clients received 30 missed deliveries over 62.44 seconds. There were zero missing, duplicate, out-of-order or late messages. During that run the app accepted moderated chat message 10 and a prediction for cycle 2, innings 1, over 13. The message remained persisted and the prediction settled for three points. [Final acceptance run](https://github.com/Swa-starz20/krikbuzz-live/actions/runs/51637905485)
+
+| Final measurement | Result |
+| --- | ---: |
+| Delivery cadence min / median / max | 2,949 / 2,950 / 2,951 ms |
+| Client latency min / median / p95 / p99 / max | 66 / 69 / 72 / 81 / 590 ms |
+| Live and replay messages received | 600 / 30 |
+
+The final app served a fresh browser context without authentication. The offline scorecard reloaded with both font assets cached and no failed font requests. A later public snapshot showed cycle 2 at sequence 345 and commentary covering all 332 processed deliveries with no unavailable lines or queued retries. The remaining 13 sequences were ahead of the cursor. The retired feasibility probe preserved sequence 948, returned HTTP 410 for live WebSocket access, and remained idle while the application advanced.
+
+## Operational checks
+
+- At 17:46:31 UTC the MatchRoom analytics subset reported 621 SQLite reads, 136 SQLite writes, 443 outbound WebSocket messages and 0.15224 GB-s. It reported 144 successful alarm invocations and classified the non-successful HTTP invocations as two client disconnects and 53 response-stream disconnects. The feasibility error-classified invocations were response-stream disconnects. Provider metrics populate asynchronously and these fields are not a complete billing-period sample.
+- Eight application unit tests and the locked build passed. npm reported zero known vulnerabilities at audit time. The tracked history's targeted secret-pattern scan reported no matches.

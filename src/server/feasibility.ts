@@ -15,7 +15,7 @@ const facts: Record<Outcome, string> = {
   six: "The batter scored six runs",
 };
 
-type ProbeEnv = Env & { PROBE_SECRET?: string };
+type ProbeEnv = Env & { PROBE_SECRET?: string; ARCHIVE_FEASIBILITY?: string };
 type BallRow = { seq: number; scheduled_at: number; created_at: number; outcome: Outcome };
 
 function publicBall(row: BallRow) {
@@ -59,6 +59,7 @@ async function diagnostics(request: Request, env: ProbeEnv) {
       return await env.SIMULATOR.getByName("demo").fetch(internalOrigin + "/metrics");
     }
     if (kind === "start") {
+      if (env.ARCHIVE_FEASIBILITY === "1") return Response.json({ error: "Feasibility run has ended" }, { status: 410 });
       return await env.SIMULATOR.getByName("demo").fetch(internalOrigin + "/start", { method: "POST" });
     }
     if (kind === "password") {
@@ -174,6 +175,7 @@ export class FeasibilitySimulator extends DurableObject<ProbeEnv> {
   }
 
   async alarm(info: AlarmInvocationInfo) {
+    if (this.env.ARCHIVE_FEASIBILITY === "1") return;
     await this.ctx.blockConcurrencyWhile(async () => {
       const latest = this.latest();
       const scheduledAt = info.scheduledTime;
@@ -221,6 +223,7 @@ export default {
     if (url.pathname === "/api/matches") return stub.fetch(internalOrigin + "/snapshot");
     if (url.pathname === "/api/matches/demo/balls") return stub.fetch(internalOrigin + "/balls" + url.search);
     if (url.pathname === "/ws" && url.searchParams.get("matchId") === "demo") {
+      if (env.ARCHIVE_FEASIBILITY === "1") return Response.json({ error: "Feasibility run has ended" }, { status: 410 });
       const origin = request.headers.get("Origin");
       if (origin && origin !== url.origin) return new Response(null, { status: 403 });
       return stub.fetch(new Request(internalOrigin + "/ws" + url.search, request));
@@ -228,6 +231,7 @@ export default {
     return new Response(null, { status: 404 });
   },
   async scheduled(_controller, env) {
+    if (env.ARCHIVE_FEASIBILITY === "1") return;
     const response = await env.SIMULATOR.getByName("demo").fetch(internalOrigin + "/start", { method: "POST" });
     if (!response.ok) throw new Error("Could not start feasibility simulator");
   },

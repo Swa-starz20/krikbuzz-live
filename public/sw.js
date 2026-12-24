@@ -1,4 +1,4 @@
-const shell = "krikbuzz-shell-v1";
+const shell = "krikbuzz-shell-v2";
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
@@ -8,6 +8,13 @@ self.addEventListener("install", (event) => {
     const html = await page.text();
     const assets = Array.from(html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g), ([, url]) => url);
     await cache.addAll(assets);
+    const fonts = new Set();
+    for (const file of assets.filter((url) => url.endsWith(".css"))) {
+      const response = await cache.match(file);
+      const css = await response.text();
+      for (const [, font] of css.matchAll(/url\(["']?(\/assets\/[^"'()\s]+\.woff2)["']?\)/g)) fonts.add(font);
+    }
+    await cache.addAll([...fonts]);
     await self.skipWaiting();
   })());
 });

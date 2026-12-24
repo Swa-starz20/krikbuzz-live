@@ -12,7 +12,7 @@ import {
   type CommentaryResult,
 } from "./commentary";
 
-const cadenceMs = 3_000;
+const cadenceMs = 2_950;
 const pageSize = 128;
 
 type DeliveryRow = {

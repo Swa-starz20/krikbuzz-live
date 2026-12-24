@@ -4,6 +4,8 @@ Krikbuzz Live is a mobile-first cricket match centre with an always-running fict
 
 [Open Krikbuzz Live](https://krikbuzz-live.swa-starz20.workers.dev/) · [Source repository](https://github.com/Swa-starz20/krikbuzz-live) · [Architecture](ARCHITECTURE.md) · [Test report](docs/TEST_REPORT.md)
 
+![Public desktop match centre showing the live scoreboard and over predictions](docs/match-centre.webp)
+
 React, TypeScript and Vite serve the UI on Cloudflare Workers static assets. SQLite Durable Objects hold accounts and authoritative match data. Hibernation WebSockets deliver ball events and catch up from a sequence cursor. Workers AI Granite moderates chat, generates commentary, and helps classify supported match questions.
 
 ## Run the application locally
@@ -50,11 +52,11 @@ The local contract scripts under `tests/contract` cover auth, simulator, predict
 
 Deploy with `npm run deploy:app` after selecting the verified Workers Free account and configuring signing secrets. Set `CLOUDFLARE_ACCOUNT_ID` for scoped Wrangler sessions that cannot discover accounts automatically. The deployment has no dependency on the developer computer.
 
-The simulator and AI operate within a shared account allowance. A provider failure leaves accurate ball facts visible and chat fails closed. The system schedules deliveries nominally every three seconds and uses a minute cron for recovery. Provider maintenance and network conditions can affect timing. [Usage and recovery](ARCHITECTURE.md)
+The simulator and AI operate within a shared account allowance. A provider failure leaves accurate ball facts visible and chat fails closed. The application schedules 2.95-second deliveries and uses a minute cron for recovery. Provider maintenance and network conditions can affect timing. [Usage and recovery](ARCHITECTURE.md)
 
 ## Phase 0 reference
 
-The lightweight feasibility Worker remains a separate reproducible checkpoint. The [probe origin](https://krikbuzz-live-feasibility.swa-starz20.workers.dev/api/health) and [test report](docs/TEST_REPORT.md) preserve the initial measurements.
+The lightweight feasibility Worker remains a separate reproducible checkpoint. The [archived probe origin](https://krikbuzz-live-feasibility.swa-starz20.workers.dev/api/health) and [test report](docs/TEST_REPORT.md) preserve the initial measurements. Only the application simulator should run continuously on the shared Free account.
 
 ## Run the feasibility probe
 

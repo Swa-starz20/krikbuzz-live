@@ -9,7 +9,7 @@ flowchart LR
     W <--> M[SQLite demo match object]
     W --> I[Workers AI Granite]
     C[Minute cron] --> W
-    M --> A[Three-second Durable Object alarm]
+    M --> A[2.95-second Durable Object alarm]
     M --- D[(Deliveries, predictions, chat and commentary)]
     U --- P[(Accounts and salted password hashes)]
 ```
@@ -27,7 +27,7 @@ The public Worker serves the built Vite app and API on one origin. Account opera
 
 ## Match clock and scoring
 
-The alarm reads the previous sequence, advances deterministic T20 state, inserts the delivery, and schedules the next slot. The output gate makes the committed state visible before sending client messages. The scheduled timestamp detects retried alarm slots. A minute cron checks for a missing alarm, and the active alarm chain operates without open WebSockets or browser requests.
+The alarm reads the previous sequence, advances deterministic T20 state, inserts the delivery, and schedules the next 2.95-second slot, leaving 50 ms for normal scheduling jitter. The output gate makes the committed state visible before sending client messages. The scheduled timestamp detects retried alarm slots. A minute cron checks for a missing alarm, and the active alarm chain operates without open WebSockets or browser requests.
 
 The stored outcome rows from the current cycle reconstruct the batting and bowling figures after restart. A live in-memory snapshot avoids rebuilding those figures on each invocation while the object stays warm. The cycle starts another two-innings match after completion. It keeps the global delivery sequence. Wides and no-balls add extras and preserve the legal-ball count. Byes and leg-byes affect the innings total without inflating bowler runs. Odd runs and over completion rotate strike. The chase ends on its target, at ten wickets or at the T20 legal-ball limit.
 
@@ -49,7 +49,7 @@ Ask first restricts the question to supported match intents. The model can selec
 
 ## Operations and scaling
 
-- Expected baseline at 28,800 balls/day is 28,800 row inserts and 28,800 alarm writes. A minute of successful commentary adds one lease update, one completion update and one batch insert. This projects to 61,920 baseline SQLite writes/day including commentary, before replay recovery, prediction settlement and fan actions.
+- Expected baseline at 2.95 seconds is about 29,288 balls/day and 58,576 row writes for delivery inserts and alarms. A minute of successful commentary adds one lease update, one completion update and one batch insert. The total projects to about 62,896 SQLite writes/day including commentary, before replay recovery, prediction settlement and fan actions.
 - One UTC day's full product traffic and the January availability window have yet to elapse. Use the recorded production measurements to distinguish tested behavior from forecasts. The public frontend is served independently of the development PC.
 - The documented hibernation limit is 32,768 sockets per Durable Object, and CPU or memory can bind earlier. A wave of 100,000 upgrades can exhaust the Free daily request allocation. A larger deployment would shard socket fan-out while retaining a single match authority, and require measured capacity and a different budget. [Durable Object State API](https://developers.cloudflare.com/durable-objects/api/state/) · [Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
 - A failed alarm can retry and the recovery cron can re-establish its schedule. Replay recovers deliveries committed before a disconnect. The AI lease expires after two minutes and incomplete jobs retry with bounded attempts. Latency measurements remain specific to the test runner and network.
