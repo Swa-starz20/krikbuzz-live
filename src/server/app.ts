@@ -32,6 +32,26 @@ async function commentaryJob(env: AppEnv) {
   if (!saved.ok) throw new Error("Commentary results could not be saved");
 }
 
+async function summaryJob(env: AppEnv) {
+  const response = await internalPost(env, "/summaries/lease", {});
+  if (!response.ok) throw new Error("Innings summary lease failed");
+  const job = await response.json<{ seq: number; lease: string; day: string; facts: string[] } | null>();
+  if (!job) return;
+  let indexes = "";
+  let neurons = 1;
+  try {
+    const output = await generateText(env.AI,
+      "Select exactly three distinct cricket highlights. Include the final score and pick two other interesting facts. Return only three comma-separated item numbers, for example 1,2,5.",
+      job.facts.map((fact, index) => `${index + 1}. ${fact}`).join("\n"), 14);
+    indexes = output.text;
+    neurons = output.neurons ?? neurons;
+  } catch {
+    // The leased item remains retryable.
+  }
+  const result = await internalPost(env, "/summaries/result", { seq: job.seq, lease: job.lease, day: job.day, indexes, neurons });
+  if (!result.ok) throw new Error("Innings summary result failed");
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -50,6 +70,7 @@ export default {
         if (url.pathname === "/api/matches/demo/leaderboard") return matchRoom(env).fetch(matchOrigin + "/leaderboard");
         if (url.pathname === "/api/matches/demo/chat") return matchRoom(env).fetch(matchOrigin + "/chat");
         if (url.pathname === "/api/matches/demo/commentary") return matchRoom(env).fetch(matchOrigin + "/commentary");
+        if (url.pathname === "/api/matches/demo/summaries") return matchRoom(env).fetch(matchOrigin + "/summaries");
         if (url.pathname === "/ws" && url.searchParams.get("matchId") === "demo") {
           return matchRoom(env).fetch(new Request(matchOrigin + "/ws" + url.search, request));
         }
@@ -112,6 +133,6 @@ export default {
   async scheduled(_controller, env, ctx) {
     const result = await matchRoom(env).fetch(matchOrigin + "/start", { method: "POST" });
     if (!result.ok) throw new Error("Match scheduler could not start");
-    ctx.waitUntil(commentaryJob(env));
+    ctx.waitUntil(commentaryJob(env).finally(() => summaryJob(env)));
   },
 } satisfies ExportedHandler<AppEnv>;

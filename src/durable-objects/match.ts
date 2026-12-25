@@ -4,6 +4,7 @@ import {
   runRate, simulatedOutcome, teams, type Ball, type BallKind, type MatchState,
 } from "../shared/cricket";
 import type { User } from "../shared/auth";
+import { chooseHighlights, inningsFacts } from "../shared/innings-summary";
 import { errorResponse, HttpError, json, readJson } from "../server/http";
 import { initializePredictions, leaderboard, settlePredictions, submitPrediction } from "./predictions";
 import { appendChat, initializeChat, recentChat, reserveInteractive } from "./chat";
@@ -11,6 +12,7 @@ import {
   commentaryLease, commentaryStatus, completeCommentary, initializeCommentary, recentCommentary,
   type CommentaryResult,
 } from "./commentary";
+import { enqueueSummary, finishSummary, initializeSummaries, leaseSummary, recentSummaries, summaryCursor } from "./innings-summaries";
 
 const cadenceMs = 2_950;
 const pageSize = 128;
@@ -44,13 +46,14 @@ export class MatchRoom extends DurableObject<object> {
     initializePredictions(this.ctx.storage.sql);
     initializeChat(this.ctx.storage.sql);
     initializeCommentary(this.ctx.storage.sql);
+    initializeSummaries(this.ctx.storage.sql);
   }
 
   private latest() {
     return this.ctx.storage.sql.exec<DeliveryRow>("SELECT * FROM deliveries ORDER BY seq DESC LIMIT 1").toArray()[0];
   }
 
-  private state(latest: DeliveryRow | undefined) {
+  private state(latest: DeliveryRow | undefined, cache = true) {
     const seq = latest?.seq ?? 0;
     if (this.cached?.seq === seq) return this.cached.match;
     const match = newMatch(latest?.cycle, latest?.cycle_start);
@@ -63,8 +66,25 @@ export class MatchRoom extends DurableObject<object> {
         applyDelivery(match, { kind: row.kind, runs: row.outcome_runs }, row.seq, event.createdAt);
       }
     }
-    this.cached = { seq, match };
+    if (cache) this.cached = { seq, match };
     return match;
+  }
+
+  private discoverSummaries() {
+    const sql = this.ctx.storage.sql;
+    const latest = this.latest()?.seq ?? 0;
+    const cursor = summaryCursor(sql, latest);
+    const rows = sql.exec<DeliveryRow>(
+      "SELECT * FROM deliveries WHERE seq > ? AND seq <= ? AND json_extract(event, '$.inningsComplete') = 1 ORDER BY seq",
+      cursor, Math.min(latest, cursor + 300),
+    ).toArray();
+    for (const row of rows) {
+      const match = this.state(row, false);
+      const inning = currentInnings(match);
+      const target = inning.number === 2 ? match.innings[0].runs + 1 : null;
+      enqueueSummary(sql, { seq: row.seq, cycle: row.cycle, innings: inning.number, team: teams[inning.battingTeam].name },
+        inningsFacts(inning, target));
+    }
   }
 
   private balls(since: number, end: number) {
@@ -245,6 +265,16 @@ export class MatchRoom extends DurableObject<object> {
         return json({ message }, 201);
       }
       if (url.pathname === "/chat") return json({ messages: recentChat(this.ctx.storage.sql) });
+      if (url.pathname === "/summaries" && request.method === "GET") return json(recentSummaries(this.ctx.storage.sql));
+      if (url.pathname === "/summaries/lease" && request.method === "POST") {
+        this.discoverSummaries();
+        return json(this.ctx.storage.transactionSync(() => leaseSummary(this.ctx.storage.sql, Date.now())));
+      }
+      if (url.pathname === "/summaries/result" && request.method === "POST") {
+        const result = await readJson(request) as Parameters<typeof finishSummary>[1];
+        this.ctx.storage.transactionSync(() => finishSummary(this.ctx.storage.sql, result, chooseHighlights));
+        return new Response(null, { status: 204 });
+      }
       if (request.method === "POST" && url.pathname === "/commentary/lease") {
         return json(this.ctx.storage.transactionSync(() => commentaryLease(this.ctx.storage.sql, Date.now())));
       }

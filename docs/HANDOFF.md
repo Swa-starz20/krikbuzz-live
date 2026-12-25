@@ -2,6 +2,16 @@
 
 The [public application](https://krikbuzz-live.swa-starz20.workers.dev/) runs on the verified Cloudflare Workers Free account. The [public repository](https://github.com/Swa-starz20/krikbuzz-live) contains the implementation checkpoints. The [final production acceptance run](https://github.com/Swa-starz20/krikbuzz-live/actions/runs/51637905485) passed on Worker version `a1174a61-5eb1-40d3-8099-579ee4d533ef` with 50 clients and concurrent moderated chat and prediction traffic. The assessment has not been submitted.
 
+## Recovery checkpoint
+
+The validated recovery pair is source commit `29539682ff9be9f1c328a124166fbf32d3426ab2` and Worker version `a1174a61-5eb1-40d3-8099-579ee4d533ef`. If a regression warrants rollback, select the same Cloudflare account and run:
+
+```sh
+npm exec -- wrangler rollback a1174a61-5eb1-40d3-8099-579ee4d533ef -c wrangler.app.toml
+```
+
+Keep the existing Durable Object namespaces and data. Recheck active bindings, cron, health, replay and sequence progress afterward. If Cloudflare has aged out the version, build the checkpoint in a separate checkout and deploy to the existing app with the same bindings. Review separately any approved credential binding changes that took place after the recovery version. [Cloudflare rollback behavior and retention](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)
+
 ## Operation
 
 - App deployment uses `npm run deploy:app` with the existing Wrangler session and `CLOUDFLARE_ACCOUNT_ID`. Production signing secrets are stored as Worker bindings.

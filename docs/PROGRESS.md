@@ -55,4 +55,10 @@
 - The final browser check verified fresh guest access, offline reload, cached scorecard and fonts, and return to realtime. The feasibility worker was archived with its stored sequence 948 preserved. The application alone continues its simulation.
 - The production commentary cursor reached 332 with 332 verified results, zero permanently unavailable results and 42.782 measured neurons.
 
-The application and repository are public. Review [the handoff](HANDOFF.md) for the remaining submission limitations. Production admin provisioning is intentionally unperformed, and availability through the end of January is still to be observed.
+## 25 December · Release hardening
+
+- The validated public version retained all 17,310 sequential deliveries across 73 cycles during a 14-hour 12-minute history sample. The commentary cursor reached 17,295 with 17,295 validated results, zero queued retries and zero unavailable results. The feasibility worker remained archived.
+- Recorded the recovery version and compatible rollback procedure. The owner explicitly authorized a dedicated administrator verification account. Binding setup and verification are pending.
+- Added additive SQLite innings summaries, scheduled AI selection of exactly three authoritative facts, and a responsive highlights tab. Ten unit tests passed, including stale leases, duplicate inserts and bounded failure.
+
+Next, finish the voice UI, deploy the tested changes to the existing app, configure the approved admin bindings, and verify the exact release with production inference, browser checks and 50-client acceptance.

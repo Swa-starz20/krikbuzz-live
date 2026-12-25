@@ -12,6 +12,7 @@ import {
   type Ball, type MatchState,
 } from "../shared/cricket";
 import { deliveryFact } from "../shared/commentary";
+import type { InningsSummary } from "../shared/innings-summary";
 import { buckets, canPredict, type Bucket } from "../shared/predictions";
 import { api, savedSession, saveSession, useLiveMatch, type Connection, type Leader, type Match, type Message } from "./live";
 
@@ -122,14 +123,40 @@ function Scorecard({ state }: { state: MatchState }) {
 
 function CommentaryPanel({ match }: { match: Match }) {
   const [tab, setTab] = useState("feed");
+  const [summaries, setSummaries] = useState<InningsSummary[] | null>(null);
+  const [summaryError, setSummaryError] = useState(false);
+  useEffect(() => {
+    if (tab !== "highlights") return;
+    let active = true;
+    const refresh = () => {
+      if (document.visibilityState === "hidden") return;
+      void api<{ summaries: InningsSummary[] }>(route + "/summaries").then(({ summaries: items }) => {
+        if (active) { setSummaries(items); setSummaryError(false); }
+      }).catch(() => { if (active) setSummaryError(true); });
+    };
+    refresh();
+    const timer = setInterval(refresh, 45_000);
+    return () => { active = false; clearInterval(timer); };
+  }, [tab, match.state.cycle]);
   const commentary = new Map(match.commentary.map((item) => [item.seq, item]));
   const balls = match.recentBalls.filter((ball) => ball.cycle === match.state.cycle).slice(-18).reverse();
   return <Panel icon={<Activity size={19} />} title="Match centre" extra="feed-panel">
     <div className="tabs" aria-label="Match view">
       <button aria-pressed={tab === "feed"} onClick={() => setTab("feed")}>Ball by ball</button>
       <button aria-pressed={tab === "scorecard"} onClick={() => setTab("scorecard")}>Scorecard</button>
+      <button aria-pressed={tab === "highlights"} onClick={() => setTab("highlights")}>Highlights</button>
     </div>
-    {tab === "scorecard" ? <Scorecard state={match.state} /> : <div className="feed">
+    {tab === "scorecard" ? <Scorecard state={match.state} /> : tab === "highlights" ? (
+      <div className="scorecard">
+        {summaryError && <p className="form-note error" role="status">Highlights could not be refreshed. Try again when online.</p>}
+        {!summaries?.length && !summaryError && <p className="empty" role="status">{summaries ? "Highlights appear after an innings finishes." : "Loading innings highlights…"}</p>}
+        {summaries?.map((item) => <article className="innings-highlight" key={item.seq}>
+          <h3>{item.team} · Match {item.cycle} · Innings {item.innings}</h3>
+          {item.status === "ready" ? <ol>{item.highlights.map((detail) => <li key={detail}>{detail}</li>)}</ol>
+            : <p role="status">{item.status === "pending" ? "AI highlights are being prepared." : "AI highlights unavailable for this innings."}</p>}
+        </article>)}
+      </div>
+    ) : <div className="feed">
       {!balls.length && <p className="empty">Waiting for the first delivery.</p>}
       {balls.map((ball) => {
         const copy = commentary.get(ball.seq);
