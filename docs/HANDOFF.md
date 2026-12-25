@@ -1,6 +1,6 @@
 # Handoff
 
-The [public application](https://krikbuzz-live.swa-starz20.workers.dev/) runs on the verified Cloudflare Workers Free account. The [public repository](https://github.com/Swa-starz20/krikbuzz-live) contains the implementation checkpoints. The [final production acceptance run](https://github.com/Swa-starz20/krikbuzz-live/actions/runs/51637905485) passed on Worker version `a1174a61-5eb1-40d3-8099-579ee4d533ef` with 50 clients and concurrent moderated chat and prediction traffic. The assessment has not been submitted.
+The [public application](https://krikbuzz-live.swa-starz20.workers.dev/) runs on the verified Cloudflare Workers Free account. Application source `a96f1b21c642589da4a48b32c4bc83a430c41814` in the [public repository](https://github.com/Swa-starz20/krikbuzz-live) corresponds to Worker `17beaa88-51ba-423f-9bd0-b598ead0ab5b`. The [final production acceptance run](https://github.com/Swa-starz20/krikbuzz-live/actions/runs/51750717991) and [source CI](https://github.com/Swa-starz20/krikbuzz-live/actions/runs/51750553652) passed. The assessment has not been submitted.
 
 ## Recovery checkpoint
 
@@ -21,7 +21,9 @@ Keep the existing Durable Object namespaces and data. Recheck active bindings, c
 
 ## Submission state
 
-Use the public application and repository links above after verifying their current availability. See [the assessment matrix](REQUIREMENTS.md) and [walkthrough](../ARCHITECTURE.md#walkthrough). The project owner chose not to provision the production administrator. Successful admin simulation is verified locally. The January availability window cannot be fully verified in advance. The new repository's actual history is preserved, so the original five-calendar-day commit criterion is unmet.
+The required application functionality and exact-release acceptance are verified. Use the links above for assessment review and owner submission. The January availability window is still in the future, and the authentic Git chronology does not span five calendar days. Voice interaction was verified with simulated speech events. Native microphone recognition, wicket background push and distributed fan-out are outside the verified release. See [assessment matrix](REQUIREMENTS.md) and [walkthrough](../ARCHITECTURE.md#walkthrough).
+
+Production administrator access was tested once under explicit owner authorization. The generated password was discarded. To provision an operator later, obtain explicit authorization, derive a new salted hash with `hashPassword` using secure local input, and update the relevant Worker secret bindings through Wrangler with standard input. Keep the JWT signing binding unchanged. Verify the account, fan/anonymous denial, and current version afterward. Never paste credentials into chat or record them in the repository.
 
 **Project description**
 

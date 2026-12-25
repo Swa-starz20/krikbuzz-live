@@ -19,7 +19,9 @@ curl "http://127.0.0.1:8788/__scheduled?cron=*+*+*+*+*"
 
 Open `http://127.0.0.1:8788`. You can also run `npm run dev:web` for Vite hot reload and open its displayed localhost URL. Local-only mode has no Workers AI provider. Ask still uses stored facts, the feed labels pending commentary, and moderated chat declines messages until it can classify them.
 
-Anyone can view the demo. Use the app's signup form with an address you control or a disposable test address to exercise predictions and chat. The public administrator account is unprovisioned by the owner's choice. A local administrator can be reserved through `ADMIN_EMAIL` and a salted scrypt `ADMIN_PASSWORD_HASH` produced by `hashPassword` in `src/server/password.ts`. Keep production signing and admin values in Worker secret bindings.
+Anyone can view the demo. Use the app's signup form with an address you control or a disposable test address to exercise predictions and chat. Administrator access uses `ADMIN_EMAIL` and a salted scrypt `ADMIN_PASSWORD_HASH` produced by `hashPassword` in `src/server/password.ts`. The explicitly authorized production verification used a generated password held only during the test. Keep production signing and administrator values in Worker secret bindings.
+
+The Highlights tab shows three AI-selected facts for each completed innings processed by the job. In browsers with speech recognition, Ask the match can fill an editable question after you press **Use microphone**. Review and submit the question yourself. Browser speech processing may require a network connection. The text option is always available.
 
 ## Application API
 
@@ -38,6 +40,7 @@ Anyone can view the demo. Use the app's signup form with an address you control 
 | `POST /api/matches/demo/simulate` | Requires an administrator Bearer token. |
 
 `GET /api/matches/demo` returns a UI snapshot. `GET /api/matches/demo/chat` returns accepted recent messages. `GET /api/matches/demo/commentary` returns recent commentary and processing counters.
+`GET /api/matches/demo/summaries` returns up to six recent innings summaries and the UTC-day summary usage counter.
 
 ## Validate and deploy
 

@@ -61,4 +61,11 @@
 - Recorded the recovery version and compatible rollback procedure. The owner explicitly authorized a dedicated administrator verification account. Binding setup and verification are pending.
 - Added additive SQLite innings summaries, scheduled AI selection of exactly three authoritative facts, and a responsive highlights tab. Ten unit tests passed, including stale leases, duplicate inserts and bounded failure.
 
-Next, finish the voice UI, deploy the tested changes to the existing app, configure the approved admin bindings, and verify the exact release with production inference, browser checks and 50-client acceptance.
+### Frozen release
+
+- Application source `a96f1b21c642589da4a48b32c4bc83a430c41814`, Worker `17beaa88-51ba-423f-9bd0-b598ead0ab5b`. The [source CI](https://github.com/Swa-starz20/krikbuzz-live/actions/runs/51750553652) and [exact-version production acceptance](https://github.com/Swa-starz20/krikbuzz-live/actions/runs/51750717991) passed.
+- Production admin verification succeeded. The authorized invocation advanced to 17,439 and the alarms advanced to 17,441 during the check. Public fan signup assigned the fan role and unauthorized simulation attempts were rejected.
+- Both innings in match cycle 73 have persisted AI highlights. At 07:55 UTC the simulator was on sequence 17,492 in cycle 74. Commentary was complete through 17,478 with zero unavailable lines or queued retries. The archived probe still returned 410 for live access.
+- Fresh guest access, four browser widths and offline scorecard reload passed after deployment. Voice draft and denial flows passed with simulated recognition events. Native microphone recognition remains unverified. Background push was deferred because closed-page delivery and subscription lifecycle could not be independently verified for this release.
+
+The release is ready for assessment review and owner submission, with the limitations in [handoff](HANDOFF.md). Continue periodic health and quota checks through January using the existing hosted service.

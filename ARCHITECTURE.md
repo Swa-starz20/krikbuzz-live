@@ -39,7 +39,7 @@ The prediction key makes repeated submissions idempotently reject as conflicts. 
 
 ## Identity, chat and AI
 
-Signup normalizes email and unconditionally assigns the fan role. The Worker verifies signed, expiring HS256 JWTs through JOSE, including issuer and audience. The separate administrator email and salted password hash bindings support out-of-band local provisioning. The production admin remains unprovisioned at the owner's request.
+Signup normalizes email and unconditionally assigns the fan role. The Worker verifies signed, expiring HS256 JWTs through JOSE, including issuer and audience. Separate administrator email and salted password hash bindings support authorized out-of-band provisioning. Production verification used an explicitly approved dedicated account and a one-time in-memory password.
 
 Chat reserves a rolling attempt before inference. JSON framing, a control-instruction check and strict verdict parsing guard the moderation call. A provider failure or malformed verdict blocks persistence. The browser renders user content as text. The accepted message is committed before realtime publication.
 
@@ -47,9 +47,13 @@ Commentary leases up to 27 sequence-associated tasks per cron invocation. Short 
 
 Ask first restricts the question to supported match intents. The model can select from those intents. Numerical answers come from persisted events and reconstructed figures, with unsupported questions refused. The fact answer remains available when the model is unavailable.
 
+Completed innings are discovered from a bounded delivery range after the commentary cron job. The summary worker replays each innings from the stored cycle boundary and leases a unique cycle/innings record. Granite selects three distinct numbered facts and must include the score. The public highlights use the matching stored sentences, which protects names and numerical claims from invented output. New tables and an index are additive, so the recovery Worker can operate against the same data. Three attempts and expiring leases bound job failures.
+
 ## Operations and scaling
 
 - Expected baseline at 2.95 seconds is about 29,288 balls/day and 58,576 row writes for delivery inserts and alarms. A minute of successful commentary adds one lease update, one completion update and one batch insert. The total projects to about 62,896 SQLite writes/day including commentary, before replay recovery, prediction settlement and fan actions.
+- Innings summaries add roughly seven writes for a first-pass completion, including lease accounting and pending index maintenance. At about 240 completed innings/day this adds approximately 1,700 writes/day. Interactive AI permits at most 1,600 requests/day with separate rolling limits. At three writes per accepted interaction, the upper-bound interactive write allocation is about 4,800/day. These are planning estimates; retries, fan-driven settlement, shared usage and recovery can shift them.
+- At 100,000 fans, consider regional hibernating fan-out shards with per-shard sequence cursors and bounded queues. Keep scoring in one authoritative match object. Replicate committed events via a durable ordered stream or equivalent pub/sub, re-read by sequence after a gap, and disconnect slow consumers to replay from their last cursor. Batching limits internal requests. Opening and reconnecting sockets, replay reads, and sequential per-match fan-out all need separate capacity testing and a larger verified budget at that scale.
 - One UTC day's full product traffic and the January availability window have yet to elapse. Use the recorded production measurements to distinguish tested behavior from forecasts. The public frontend is served independently of the development PC.
 - The documented hibernation limit is 32,768 sockets per Durable Object, and CPU or memory can bind earlier. A wave of 100,000 upgrades can exhaust the Free daily request allocation. A larger deployment would shard socket fan-out while retaining a single match authority, and require measured capacity and a different budget. [Durable Object State API](https://developers.cloudflare.com/durable-objects/api/state/) · [Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
 - A failed alarm can retry and the recovery cron can re-establish its schedule. Replay recovers deliveries committed before a disconnect. The AI lease expires after two minutes and incomplete jobs retry with bounded attempts. Latency measurements remain specific to the test runner and network.

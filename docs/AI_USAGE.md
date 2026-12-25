@@ -6,6 +6,8 @@ At 07:46 UTC on 25 December, `completed / through` was 17,295 / 17,295 (100%). R
 
 Innings highlights use one Granite call per leased completed innings. The model selects three numbered facts. All public wording and numbers are rendered from persisted scorecard data after validating distinct, eligible choices and inclusion of the final score. Summary jobs reserve at most 360 attempts or 400 measured neurons per UTC day and follow the commentary job on the existing cron.
 
+The first two production summary jobs used 0.5243 neurons. With roughly 240 innings/day at the observed cycle cadence, the sample implies approximately 63 additional neurons/day before retries, under the separate summary budget. The 07:55 UTC follow-up still showed 100% of 17,478 processed commentary lines validated, with 14 deliveries ahead of the cursor and approximately 1,240.676 commentary neurons that UTC day. Cursor deltas indicate batch delay; the system does not record per-delivery completion timestamps.
+
 Codex assisted with infrastructure research, probe implementation, verification and documentation.
 
 Cloudflare returned HTTP 410 for the original Llama 3.2 1B candidate because it was retired on 20 November 2026. [Cloudflare retirement notice](https://developers.cloudflare.com/changelog/post/2026-11-05-planned-model-deprecations/)
