@@ -111,5 +111,13 @@ The final app served a fresh browser context without authentication. The offline
 
 ## Operational checks
 
+### 25 December overnight revalidation
+
+- At 07:46 UTC, persisted history contained exactly sequences 1–17,310 over 14 hours 12 minutes across 73 cycles. There were no duplicate or missing sequences. The largest interval, 26.817 seconds, fell in the previous release's deployment window. The largest later observed interval was 3.413 seconds. Sixty-two of 17,309 intervals exceeded three seconds. This history measures delivery creation, with no assumptions about overnight viewer presence.
+- A two-client public WSS check delivered all 12 live and four replay messages without duplicates or ordering errors. Cadence was 2,949–2,951 ms. One Windows-client message took 1,430 ms and failed the latency assertion. The test includes network transport and clock differences. This result is separate from the previous hosted acceptance run.
+- Eight production Ask queries passed. The six match answers were checked against authoritative states reconstructed across each request window. Both the unsupported question and the injection attempt were refused.
+- The owner observed Free active, version `a1174a61`, 1.06K invocations, displayed CPU 6 ms, zero reported Worker errors, 21.16 GB-s of metered duration, 57,000 SQLite reads, 19,000 writes, and 3.44 MB storage. The dashboard showed 1,170/10,000 neurons that UTC day and 2,180 in its last-24-hours view. These dashboard panels may use different intervals or scopes.
+- An independent 25 December UTC-day analytics query at 07:47 UTC reported 463 successful Worker cron invocations and ten successful fetches. MatchRoom returned 9,489 successful alarms, 48,403 reads, 10,881 writes, 12.284 GB-s, and one indexed outbound WebSocket message. The dataset classified two object invocations as disconnected, including one alarm. Periodic counters are partial ingested samples, and alarm scheduling is still budgeted separately under the published pricing rules.
+
 - At 17:46:31 UTC the MatchRoom analytics subset reported 621 SQLite reads, 136 SQLite writes, 443 outbound WebSocket messages and 0.15224 GB-s. It reported 144 successful alarm invocations and classified the non-successful HTTP invocations as two client disconnects and 53 response-stream disconnects. The feasibility error-classified invocations were response-stream disconnects. Provider metrics populate asynchronously and these fields are not a complete billing-period sample.
 - Eight application unit tests and the locked build passed. npm reported zero known vulnerabilities at audit time. The tracked history's targeted secret-pattern scan reported no matches.

@@ -13,6 +13,7 @@ import {
 } from "../shared/cricket";
 import { deliveryFact } from "../shared/commentary";
 import type { InningsSummary } from "../shared/innings-summary";
+import { VoiceQuestion } from "./voice-question";
 import { buckets, canPredict, type Bucket } from "../shared/predictions";
 import { api, savedSession, saveSession, useLiveMatch, type Connection, type Leader, type Match, type Message } from "./live";
 
@@ -269,6 +270,7 @@ function AskPanel() {
       <label htmlFor="question">Your question</label>
       <div className="form-line"><input id="question" maxLength={240} value={question} placeholder="Ask about the match" onChange={(event) => setQuestion(event.target.value)} />
         <button className="button primary icon-only" aria-label="Ask question" disabled={pending || !question.trim()}><ArrowRight size={17} /></button></div>
+      <VoiceQuestion disabled={pending} onTranscript={setQuestion} />
       {error && <p className="form-note error" role="alert">{error}</p>}
     </form>
   </Panel>;

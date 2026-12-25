@@ -1,5 +1,11 @@
 # AI usage
 
+## Overnight production coverage
+
+At 07:46 UTC on 25 December, `completed / through` was 17,295 / 17,295 (100%). Relative to all persisted deliveries it was 17,295 / 17,310 (99.91%). The 15 newer deliveries were ahead of the processing cursor, with no queued retries or unavailable results. That tail represents about 44 seconds of delivery creation at the configured cadence. The application counted approximately 1,216.99 commentary neurons that UTC day. The owner's dashboard showed 1,170 that day at its own observation, and 2,180 over its 24-hour view. Those are separate snapshots. None of the counts are deterministic fallback lines.
+
+Innings highlights use one Granite call per leased completed innings. The model selects three numbered facts. All public wording and numbers are rendered from persisted scorecard data after validating distinct, eligible choices and inclusion of the final score. Summary jobs reserve at most 360 attempts or 400 measured neurons per UTC day and follow the commentary job on the existing cron.
+
 Codex assisted with infrastructure research, probe implementation, verification and documentation.
 
 Cloudflare returned HTTP 410 for the original Llama 3.2 1B candidate because it was retired on 20 November 2026. [Cloudflare retirement notice](https://developers.cloudflare.com/changelog/post/2026-11-05-planned-model-deprecations/)

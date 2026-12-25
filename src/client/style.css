@@ -155,6 +155,9 @@ input { min-width: 0; width: 100%; min-height: 41px; padding: 8px 10px; border-r
 input::placeholder { color: #94a6b9; }
 .form-note { color: #a6eccf; font-size: 12px; margin-top: 9px; }
 .form-note.error { color: #ffb5bf; }
+.voice-question { margin-top: 9px; }
+.voice-question .button { min-height: 34px; }
+.voice-question .form-note:empty { display: none; }
 .icon-only { padding: 0; border: 0; background: none; display: grid; place-items: center; width: 41px; height: 41px; flex: none; }
 .ask-content { padding: 13px 15px; }
 .suggestions { display: grid; gap: 6px; }
