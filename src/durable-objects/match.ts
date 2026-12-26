@@ -13,6 +13,8 @@ import {
   type CommentaryResult,
 } from "./commentary";
 import { enqueueSummary, finishSummary, initializeSummaries, leaseSummary, recentSummaries, summaryCursor } from "./innings-summaries";
+import { enrollPush, finishPush, initializePush, leasePush, removePush } from "./push";
+import { parsePushSubscription, pushConfig, pushEndpoint, sendWicket, type PushSecrets } from "../server/push";
 
 const cadenceMs = 2_950;
 const pageSize = 128;
@@ -27,10 +29,10 @@ type DeliveryRow = {
   event: string;
 };
 
-export class MatchRoom extends DurableObject<object> {
+export class MatchRoom extends DurableObject<PushSecrets> {
   private cached?: { seq: number; match: MatchState };
 
-  constructor(ctx: DurableObjectState, env: object) {
+  constructor(ctx: DurableObjectState, env: PushSecrets) {
     super(ctx, env);
     this.ctx.storage.sql.exec(`
       CREATE TABLE IF NOT EXISTS deliveries (
@@ -47,6 +49,7 @@ export class MatchRoom extends DurableObject<object> {
     initializeChat(this.ctx.storage.sql);
     initializeCommentary(this.ctx.storage.sql);
     initializeSummaries(this.ctx.storage.sql);
+    initializePush(this.ctx.storage.sql);
   }
 
   private latest() {
@@ -232,6 +235,20 @@ export class MatchRoom extends DurableObject<object> {
     await this.tick(info.scheduledTime);
   }
 
+  private async dispatchWickets() {
+    const config = pushConfig(this.env);
+    if (!config) return;
+    const sql = this.ctx.storage.sql;
+    const jobs = this.ctx.storage.transactionSync(() => leasePush(sql, this.latest()?.seq ?? 0, Date.now()));
+    if (!jobs.length) return;
+    // No scoring lock is held while communicating with push services.
+    const results = await Promise.all(jobs.map((job) => sendWicket(job, config, "https://krikbuzz-live.swa-starz20.workers.dev")));
+    this.ctx.storage.transactionSync(() => finishPush(sql, results));
+    if (this.env.PUSH_DIAGNOSTICS === "1") {
+      console.info("Wicket push responses", results.map(({ status }) => status ?? "no response"));
+    }
+  }
+
   async fetch(request: Request) {
     const url = new URL(request.url);
     try {
@@ -241,6 +258,21 @@ export class MatchRoom extends DurableObject<object> {
       }
       if (request.method === "POST" && url.pathname === "/simulate") {
         return json({ seq: await this.tick(Date.now()) });
+      }
+      if (request.method === "POST" && url.pathname === "/push/enroll") {
+        const { owner, data } = await readJson(request);
+        const subscription = parsePushSubscription(data as Record<string, unknown>);
+        this.ctx.storage.transactionSync(() => enrollPush(this.ctx.storage.sql, owner as string, subscription, this.latest()?.seq ?? 0, Date.now()));
+        return json({ subscribed: true });
+      }
+      if (request.method === "POST" && url.pathname === "/push/remove") {
+        const { owner, endpoint } = await readJson(request);
+        removePush(this.ctx.storage.sql, owner as string, pushEndpoint(endpoint));
+        return json({ subscribed: false });
+      }
+      if (request.method === "POST" && url.pathname === "/push/dispatch") {
+        await this.dispatchWickets();
+        return new Response(null, { status: 204 });
       }
       if (request.method === "POST" && url.pathname === "/predictions") {
         const input = await readJson(request);

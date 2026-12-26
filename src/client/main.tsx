@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  Activity, ArrowRight, ArrowUpRight, CircleUserRound, Clock3, Crosshair, LogOut,
+  Activity, ArrowRight, ArrowUpRight, Bell, CircleUserRound, Clock3, Crosshair, LogOut,
   MessageCircle, Radio, Send, Sparkles, Trophy, X, Zap,
 } from "lucide-react";
 import "@fontsource-variable/dm-sans";
@@ -14,6 +14,7 @@ import {
 import { deliveryFact } from "../shared/commentary";
 import type { InningsSummary } from "../shared/innings-summary";
 import { VoiceQuestion } from "./voice-question";
+import { WicketAlerts } from "./wicket-alerts";
 import { buckets, canPredict, type Bucket } from "../shared/predictions";
 import { api, savedSession, saveSession, useLiveMatch, type Connection, type Leader, type Match, type Message } from "./live";
 
@@ -338,6 +339,7 @@ function App() {
                 : view === "ask" ? <AskPanel />
                   : <PredictionPanel match={match} session={session} openAuth={openAuth} />}
               <Leaderboard leaders={leaders} />
+              <Panel icon={<Bell size={18} />} title="Wicket alerts"><WicketAlerts session={session} openAuth={openAuth} /></Panel>
             </aside>
           </div>
         </>}

@@ -1,7 +1,5 @@
 # Architecture
 
-Standards-based Web Push is compatible in principle with Workers' Web Crypto and outbound HTTPS. A future implementation can use an established VAPID and payload-encryption library, allowlisted browser push-service endpoints and a capped dispatch path off the existing cron. The frozen release has no push dispatch. The 26 December browser preflight could not register a provider subscription, so there are no production push resource measurements. [Workers Web Crypto](https://developers.cloudflare.com/workers/runtime-apis/web-crypto/) · [Web Push encryption](https://www.rfc-editor.org/rfc/rfc8291.html) · [VAPID](https://www.rfc-editor.org/rfc/rfc8292.html)
-
 ## Application and data flow
 
 ```mermaid
@@ -26,6 +24,15 @@ The public Worker serves the built Vite app and API on one origin. Account opera
 | Chat | Integer message ID | User ID, displayed name, accepted text and creation time |
 | Moderation allowance | Per-fan rolling timestamps and UTC date | Attempts and shared daily interactive counter |
 | Commentary | Lease state and integer batch ID | Sequence-associated generated lines, pending retries and measured usage |
+| Wicket subscription | Hash of the endpoint | Authenticated owner, provider subscription, expiration and delivery cursor |
+
+## Wicket alerts
+
+Fan opt-in requires a signed-in user, a same-origin request and browser notification permission. The application stores subscriptions privately in SQLite. Mutation routes are scoped to the authenticated owner. Dispatch accepts only canonical HTTPS token paths on allowlisted Google and Mozilla endpoints. Redirects are disabled. The server public key is available at `GET /api/push`. Keep the VAPID bindings in Worker secrets. [Web Push encryption](https://www.rfc-editor.org/rfc/rfc8291.html) · [VAPID](https://www.rfc-editor.org/rfc/rfc8292.html)
+
+The existing minute cron calls a separate MatchRoom handler that reads committed wicket events and leases at most one per enrolled device. The handler makes encrypted outbound requests after leaving the storage transaction and holds no scoring lock during network I/O. A durable per-subscription cursor consumes each sequence before sending. Explicit HTTP 429 and 503 outcomes can retry on later ticks up to three total attempts within the three-minute freshness window. HTTP 404 and 410 remove stale subscriptions. Uncertain network responses are consumed to avoid duplicate alerts. A service worker high-water mark and notification tag protect display from duplicate sequences while preserving the existing offline cache.
+
+The demo caps enrollment at four devices and two per account. Enrollments expire after 30 days unless renewed. Cron sampling, provider availability and the freshness window can delay or omit an alert. Chrome is the verified browser.
 
 ## Match clock and scoring
 

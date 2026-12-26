@@ -23,6 +23,8 @@ Anyone can view the demo. Use the app's signup form with an address you control 
 
 The Highlights tab shows three AI-selected facts for each completed innings processed by the job. In browsers with speech recognition, Ask the match can fill an editable question after you press **Use microphone**. Review and submit the question yourself. Browser speech processing may require a network connection. The text option is always available.
 
+In a supported browser, sign in and choose **Enable wicket alerts** in the match centre. Allow notifications when prompted. Alerts can arrive after the tab closes. Choose **Turn off wicket alerts** on the same browser to stop them. The demo accepts up to four devices and uses its minute cron to send recent wickets.
+
 ## Application API
 
 | Method and route | Request and behavior |

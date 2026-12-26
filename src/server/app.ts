@@ -6,10 +6,11 @@ import { answerFromMatch, supportedIntents, type Intent } from "../shared/ask";
 import type { Ball, MatchState } from "../shared/cricket";
 import { generateCommentaryBatch, type CommentaryJob } from "./commentary";
 import { authenticate, requireAdmin } from "./session";
+import { parsePushSubscription, pushConfig, pushEndpoint, type PushSecrets } from "./push";
 
 export { MatchRoom, UserAccounts };
 
-interface AppEnv extends AccountSecrets {
+interface AppEnv extends AccountSecrets, PushSecrets {
   USERS: DurableObjectNamespace<UserAccounts>;
   MATCHES: DurableObjectNamespace<MatchRoom>;
   AI: Ai;
@@ -60,6 +61,7 @@ export default {
       const origin = request.headers.get("Origin");
       if (origin && origin !== url.origin) throw new HttpError(403, "Origin not allowed");
       if (request.method === "GET") {
+        if (url.pathname === "/api/push") return json({ publicKey: pushConfig(env)?.publicKey ?? null });
         if (url.pathname === "/api/matches") {
           const response = await matchRoom(env).fetch(matchOrigin + "/snapshot");
           if (!response.ok) throw new HttpError(503, "Match is unavailable");
@@ -76,6 +78,16 @@ export default {
         }
       }
       if (request.method === "POST") {
+        if (url.pathname === "/api/push/subscribe" || url.pathname === "/api/push/unsubscribe") {
+          if (origin !== url.origin) throw new HttpError(403, "Origin not allowed");
+          const owner = (await authenticate(request, env.JWT_SECRET)).id;
+          const data = await readJson(request, 2_048);
+          if (url.pathname.endsWith("/unsubscribe")) {
+            return internalPost(env, "/push/remove", { owner, endpoint: pushEndpoint(data.endpoint) });
+          }
+          if (!pushConfig(env)) throw new HttpError(503, "Wicket alerts are unavailable");
+          return internalPost(env, "/push/enroll", { owner, data: parsePushSubscription(data) });
+        }
         if (url.pathname === "/api/auth/signup" || url.pathname === "/api/auth/login") {
           const action = url.pathname.endsWith("/signup") ? "signup" : "login";
           const headers = new Headers({ "Content-Type": request.headers.get("Content-Type") ?? "" });
@@ -134,5 +146,10 @@ export default {
     const result = await matchRoom(env).fetch(matchOrigin + "/start", { method: "POST" });
     if (!result.ok) throw new Error("Match scheduler could not start");
     ctx.waitUntil(commentaryJob(env).finally(() => summaryJob(env)));
+    if (pushConfig(env)) {
+      ctx.waitUntil(matchRoom(env).fetch(matchOrigin + "/push/dispatch", { method: "POST" }).then((response) => {
+        if (!response.ok) throw new Error("Wicket alert dispatch failed");
+      }));
+    }
   },
 } satisfies ExportedHandler<AppEnv>;
