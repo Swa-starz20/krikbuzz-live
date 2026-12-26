@@ -69,3 +69,10 @@
 - Fresh guest access, four browser widths and offline scorecard reload passed after deployment. Voice draft and denial flows passed with simulated recognition events. Native microphone recognition remains unverified. Background push was deferred because closed-page delivery and subscription lifecycle could not be independently verified for this release.
 
 The release is ready for assessment review and owner submission, with the limitations in [handoff](HANDOFF.md). Continue periodic health and quota checks through January using the existing hosted service.
+
+## 26 December · Wicket push feasibility
+
+- Confirmed that recovery commit `989df46` and Worker `17beaa88-51ba-423f-9bd0-b598ead0ab5b` remained in place. Public HTTPS, health JSON and WSS replay passed. The archived probe returned HTTP 410 for live access.
+- The production replay contained all 31,326 deliveries since the previous sequence 17,492. The app reached sequence 48,818 in cycle 204. AI validated all 48,810 deliveries through its cursor, with eight newer deliveries, zero queued retries and zero unavailable lines.
+- The managed Chromium environment exposed Push API, but provider subscription registration returned `AbortError: permission denied` in an isolated test context. At the checkpoint, 19% of the five-hour allowance remained, four points above the requested stop threshold.
+- Wicket push is deferred. The application code, production bindings, Worker version and existing acceptance evidence remain unchanged. The next optional step is to establish provider registration and observable closed-tab delivery in a supported browser with voluntary permission and sufficient execution allowance.

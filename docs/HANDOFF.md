@@ -21,6 +21,8 @@ Keep the existing Durable Object namespaces and data. Recheck active bindings, c
 
 ## Submission state
 
+The 26 December checkpoint left the production application at Worker `17beaa88-51ba-423f-9bd0-b598ead0ab5b` and preserved recovery commit `989df46`. Wicket push was deferred after managed-browser subscription registration failed and the five-hour allowance approached the checkpoint threshold. The documentation-only update did not change the application or its production acceptance evidence. Owner submission remains the only required manual action.
+
 The required application functionality and exact-release acceptance are verified. Use the links above for assessment review and owner submission. The January availability window is still in the future, and the authentic Git chronology does not span five calendar days. Voice interaction was verified with simulated speech events. Native microphone recognition, wicket background push and distributed fan-out are outside the verified release. See [assessment matrix](REQUIREMENTS.md) and [walkthrough](../ARCHITECTURE.md#walkthrough).
 
 Production administrator access was tested once under explicit owner authorization. The generated password was discarded. To provision an operator later, obtain explicit authorization, derive a new salted hash with `hashPassword` using secure local input, and update the relevant Worker secret bindings through Wrangler with standard input. Keep the JWT signing binding unchanged. Verify the account, fan/anonymous denial, and current version afterward. Never paste credentials into chat or record them in the repository.

@@ -1,5 +1,7 @@
 # Architecture
 
+Standards-based Web Push is compatible in principle with Workers' Web Crypto and outbound HTTPS. A future implementation can use an established VAPID and payload-encryption library, allowlisted browser push-service endpoints and a capped dispatch path off the existing cron. The frozen release has no push dispatch. The 26 December browser preflight could not register a provider subscription, so there are no production push resource measurements. [Workers Web Crypto](https://developers.cloudflare.com/workers/runtime-apis/web-crypto/) · [Web Push encryption](https://www.rfc-editor.org/rfc/rfc8291.html) · [VAPID](https://www.rfc-editor.org/rfc/rfc8292.html)
+
 ## Application and data flow
 
 ```mermaid

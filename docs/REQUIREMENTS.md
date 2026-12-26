@@ -16,4 +16,5 @@
 | Public GitHub and CI | New public repository, published application and passing hosted CI | PASS |
 | AI innings highlights | Genuine production AI selection, exactly three verified facts per ready summary, idempotent persistence and responsive browser presentation | PASS |
 | Voice-based Ask | Editable transcript, permission-error feedback and one explicitly submitted grounded request tested with simulated recognition events. Native microphone recognition remains unverified. | PARTIAL |
-| Wicket background push and distributed pub/sub | Deferred. Closed-page delivery and subscription lifecycle need verification before shipping push. Regional fan-out remains a documented scaling design. | NOT IMPLEMENTED |
+| Wicket background push | Deferred on 26 December after managed Chromium subscription registration was denied. Closed-tab delivery, deduplication and unsubscription require a real browser validation setup. | NOT IMPLEMENTED |
+| Distributed pub/sub | Regional fan-out remains a documented scaling design. | NOT IMPLEMENTED |

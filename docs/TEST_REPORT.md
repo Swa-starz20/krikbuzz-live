@@ -1,5 +1,13 @@
 # Test report
 
+## 26 December · Frozen release recheck
+
+- The public app returned HTTP 200 and the health route returned `{"status":"ok"}`. A real WSS connection replayed sequence 48,818. The deployment API confirmed 100% of traffic on Worker `17beaa88-51ba-423f-9bd0-b598ead0ab5b`. The archived feasibility Worker returned 410 for live access.
+- The stored range after sequence 17,492 contained 31,326 consecutive deliveries spanning 25.69 hours. Three intervals exceeded three seconds, with a maximum of 57.439 seconds. The sample establishes recovery and sequence continuity. It does not identify the cause of the longest gap.
+- At 09:36:58 UTC, the app had 48,810 validated commentary lines through cursor 48,810, with eight newer deliveries and zero queued retries or unavailable lines. That is 100% of processed deliveries and 99.98% of all persisted deliveries. The app tracked 1,509.147 commentary neurons for the UTC day so far.
+- At 09:37:58 UTC, the partial analytics query showed 574 successful app cron invocations, 11,745 successful MatchRoom alarms, 105,138 SQLite reads, 14,108 writes and 42.354 GB-s in the available UTC-day datasets. Analytics ingests the datasets at different rates. These figures are observations rather than full-day account totals.
+- The managed Chromium Push API preflight failed subscription registration with `AbortError: permission denied`. Closed-tab delivery, deduplication and post-unsubscribe behavior remain unverified. No push handlers, secrets, storage or dispatch workload were deployed. The existing 50-client result remains applicable to the unchanged Worker. [Validated production run](https://github.com/Swa-starz20/krikbuzz-live/actions/runs/51750717991)
+
 | Check | Status | Evidence |
 | --- | --- | --- |
 | TypeScript and generated Cloudflare bindings | PASS | `npm run check` succeeded |
