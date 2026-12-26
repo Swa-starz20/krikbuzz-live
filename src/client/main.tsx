@@ -35,10 +35,17 @@ function TeamMark({ index, small = false }: { index: number; small?: boolean }) 
   </span>;
 }
 
+function deliveryTreatment(ball: Ball) {
+  if (ball.kind === "wicket") return "wicket";
+  if (ball.kind === "legal" && ball.batterRuns === 4) return "four";
+  if (ball.kind === "legal" && ball.batterRuns === 6) return "six";
+  return ball.extras ? "extra" : "";
+}
+
 function Outcome({ ball }: { ball: Ball }) {
   const label = ball.kind === "wicket" ? "W" : ball.kind === "wide" ? "Wd" : ball.kind === "no-ball" ? "Nb"
     : ball.kind === "bye" ? "B" : ball.kind === "leg-bye" ? "Lb" : ball.runs || "•";
-  const tone = ball.kind === "wicket" ? "wicket" : ball.runs === 4 || ball.runs === 6 ? "boundary" : ball.extras ? "extra" : "";
+  const tone = deliveryTreatment(ball);
   return <span className={`outcome ${tone}`} title={deliveryFact(ball)}>{label}</span>;
 }
 
@@ -72,7 +79,7 @@ function Hero({ match, status }: { match: Match; status: Connection }) {
       <div className="hero-score">
         <TeamMark index={inning.battingTeam} />
         <div><div className="score-team">{teams[inning.battingTeam].name}</div>
-          <div className="score-number">{inning.runs}<span>/{inning.wickets}</span></div>
+          <div className="score-number">{inning.runs}<span className="score-divider">/</span><span className="score-wickets">{inning.wickets}</span></div>
         </div>
         <div className="hero-overs"><strong>{oversText(inning.legalBalls)}</strong><span>overs</span></div>
       </div>
@@ -162,9 +169,11 @@ function CommentaryPanel({ match }: { match: Match }) {
       {!balls.length && <p className="empty">Waiting for the first delivery.</p>}
       {balls.map((ball) => {
         const copy = commentary.get(ball.seq);
-        return <article key={ball.seq} className="delivery">
+        const tone = deliveryTreatment(ball);
+        const event = tone === "wicket" ? "Wicket" : tone === "four" ? "Four" : tone === "six" ? "Six" : null;
+        return <article key={ball.seq} className={`delivery ${tone}`}>
           <span className="ball-number">{ball.over - 1}.{ball.ball}</span><Outcome ball={ball} />
-          <div><strong>{ball.bowler} to {ball.batter}</strong><p>{copy?.text ?? deliveryFact(ball)}</p>
+          <div><strong>{event && <span className="delivery-event">{event}</span>}{ball.bowler} to {ball.batter}</strong><p>{copy?.text ?? deliveryFact(ball)}</p>
             <small className={copy?.status === "ai" ? "ai-source" : ""}>{copy?.status === "ai" ? "AI commentary" : copy?.status === "unavailable" ? "Ball facts · AI unavailable" : "Ball facts · AI pending"}</small>
           </div>
           <span className="ball-score">{ball.score}/{ball.wickets}</span>

@@ -89,11 +89,11 @@ export function WicketAlerts({ session, openAuth }: { session: Session | null; o
       : subscription ? "Wicket alerts are on for this browser."
         : config === null ? "Wicket alerts are unavailable."
           : "Wicket alerts are off.";
-  return <div>
-    <p className="form-note" role="status">{message || status}</p>
+  return <div className="wicket-controls">
+    <p className={`wicket-status${!supported || permission === "denied" || config === null || message ? " is-limited" : subscription ? " is-on" : ""}`} role="status">{message || status}</p>
     {subscription ? <button className="button subtle" disabled={busy} onClick={disable}>Turn off wicket alerts</button>
       : supported && permission !== "denied" && config && registration
-        ? <button className="button subtle" disabled={busy} onClick={enable}>{session ? "Enable wicket alerts" : "Sign in to enable alerts"}</button>
+        ? <button className="button primary" disabled={busy} onClick={enable}>{session ? "Enable wicket alerts" : "Sign in to enable alerts"}</button>
         : null}
   </div>;
 }
