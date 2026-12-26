@@ -11,7 +11,7 @@
 | Per-delivery AI commentary and grounded Q&A | 17,478/17,478 processed deliveries validated with normal cursor lag. Eight grounded/refusal questions verified against production data. | PASS |
 | Responsive match centre and accessible controls | Browser tested at 360, 390, 768 and 1280 CSS pixels. Labeled forms, navigation, live status and keyboard focus styling. | PASS |
 | Installable app shell and offline scorecard | Public manifest and service worker, verified offline scorecard reload and last-updated marker. | PASS |
-| Production 50-client acceptance | Worker `51cbb4cf` delivered 600/600 live events and 30 ordered replay events with concurrent chat and prediction. The hosted test recorded a 118 ms maximum. [Hosted acceptance](https://github.com/Swa-starz20/krikbuzz-live/actions/runs/51966850294) | PASS |
+| Production 50-client acceptance | Worker `2e390dcf` delivered 600/600 live events and 30 ordered replay events with concurrent chat and prediction. The hosted test recorded a 355 ms maximum. [Hosted acceptance](https://github.com/Swa-starz20/krikbuzz-live/actions/runs/52003994760) | PASS |
 | Continued Free operation through 31 January 2027 | Hosted cron and usage sampled. The availability window is still in the future. | PARTIAL |
 | Public GitHub and CI | New public repository, published application and passing hosted CI | PASS |
 | AI innings highlights | Genuine production AI selection, exactly three verified facts per ready summary, idempotent persistence and responsive browser presentation | PASS |

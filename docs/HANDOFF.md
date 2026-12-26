@@ -1,13 +1,13 @@
 # Handoff
 
-The [public application](https://krikbuzz-live.swa-starz20.workers.dev/) runs on Cloudflare Workers Free. Application source `89d93f7379695da73c54fef8aa1f3ae046e11921` in the [public repository](https://github.com/Swa-starz20/krikbuzz-live) corresponds to Worker `51cbb4cf-d153-4a19-93af-7daf1c8e05a0`. The [source CI](https://github.com/Swa-starz20/krikbuzz-live/actions/runs/51966453201) passed. The owner handles assessment submission.
+The [public application](https://krikbuzz-live.swa-starz20.workers.dev/) runs on Cloudflare Workers Free. Application source `dc3f286264293afc1fd6f2b7846d947cc6b28042` in the [public repository](https://github.com/Swa-starz20/krikbuzz-live) corresponds to Worker `2e390dcf-7d1d-4a6f-b3f0-815f7f0187d3`. The [source CI](https://github.com/Swa-starz20/krikbuzz-live/actions/runs/52003854574) passed. The owner handles assessment submission.
 
 ## Recovery checkpoint
 
-The validated pre-push recovery pair is source checkpoint `989df46` and Worker version `17beaa88-51ba-423f-9bd0-b598ead0ab5b`. If a regression warrants rollback, select the same Cloudflare account and run:
+The validated pre-refinement recovery pair is checkpoint `4e1a903` and Worker version `51cbb4cf-d153-4a19-93af-7daf1c8e05a0`. If a regression warrants rollback, select the same Cloudflare account and run:
 
 ```sh
-npm exec -- wrangler rollback 17beaa88-51ba-423f-9bd0-b598ead0ab5b -c wrangler.app.toml
+npm exec -- wrangler rollback 51cbb4cf-d153-4a19-93af-7daf1c8e05a0 -c wrangler.app.toml
 ```
 
 Keep the existing Durable Object namespaces and data. Recheck active bindings, cron, health, replay and sequence progress afterward. If Cloudflare has aged out the version, build the checkpoint in a separate checkout and deploy to the existing app with the same bindings. Review separately any approved credential binding changes that took place after the recovery version. [Cloudflare rollback behavior and retention](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)
@@ -22,7 +22,9 @@ Keep the existing Durable Object namespaces and data. Recheck active bindings, c
 
 ## Submission state
 
-The 26 December release verified genuine closed-tab wicket alerts in regular Chrome. The owner received one alert for production delivery 55,767. Local tests covered opt-out, duplicate prevention and offline scorecard reload. The [hosted production acceptance](https://github.com/Swa-starz20/krikbuzz-live/actions/runs/51966850294) received all 600 live messages and 30 ordered replay messages, with no gaps or duplicates and a 118 ms maximum. The [test report](TEST_REPORT.md) also records the slower Windows-host latency run and the Free-tier resource sample. Owner submission is the remaining release step.
+The 27 December refinement polished the scoreboard, match feed, scorecard, navigation and alert controls. The 26 December recovery release established genuine closed-tab Chrome delivery for production wicket 55,767. The refinement verified the alert controls with browser fixtures and confirmed that production still offers opt-in. See the [test report](TEST_REPORT.md) for release-specific evidence.
+
+The current Worker passed 50-client production acceptance with 600/600 live deliveries, 30/30 ordered replay deliveries and a 355 ms maximum. The release is validated for owner review. [Hosted acceptance](https://github.com/Swa-starz20/krikbuzz-live/actions/runs/52003994760)
 
 The demo allows four wicket alert devices, with up to two per fan. The minute cron and provider availability affect alert timing. Enrollment expires after 30 days unless renewed. Chrome is the verified delivery client.
 

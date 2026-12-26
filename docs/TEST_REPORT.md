@@ -1,5 +1,17 @@
 # Test report
 
+## 27 December · Sports UI release
+
+Application source `dc3f286264293afc1fd6f2b7846d947cc6b28042` deployed as Worker `2e390dcf-7d1d-4a6f-b3f0-815f7f0187d3`. The source changes were scoped to the CSS and presentational markup. [Source CI](https://github.com/Swa-starz20/krikbuzz-live/actions/runs/52003854574)
+
+| Check | Result |
+| --- | --- |
+| Responsive comparison | Inspected the public baseline and the built refinement. At 360, 390, 768 and 1280 pixels, the navigation labels, scorecard tables and wicket alert controls fit without horizontal overflow. The alert panel has 16 pixels of internal padding and a 44-pixel action on phones. Keyboard focus remained visible. |
+| Local browser functions | Real local live updates, prediction submission and grounded Ask passed. The offline scorecard loaded from cache. Chat success UI and push subscription controls used test fixtures. Unsupported and permission-denied states had clear status text and hid the opt-in action. |
+| Build and regression tests | TypeScript, the Vite and Worker production build, and all 13 unit tests passed. |
+| Public browser checks | HTTPS 200, alerts sign-in action, chat UI, grounded Ask and offline scorecard passed. Public replay returned every sequence from 62,010 through 62,029 across deployment. |
+| Exact-release 50-client acceptance | 600/600 live deliveries and 30/30 ordered replay deliveries across 10 reconnecting clients, with zero missing, duplicate, out-of-order or late live messages. Median latency 139 ms, p95 150 ms, maximum 355 ms. Concurrent moderated chat and prediction passed. The tested Worker handled 100% of traffic before and after the run. [Hosted acceptance](https://github.com/Swa-starz20/krikbuzz-live/actions/runs/52003994760) |
+
 ## 26 December · Wicket alert release
 
 Source `89d93f7379695da73c54fef8aa1f3ae046e11921` was deployed at 15:14:15 UTC as Worker `51cbb4cf-d153-4a19-93af-7daf1c8e05a0`. Wrangler verified 100% traffic on that version before and after acceptance. [Source CI](https://github.com/Swa-starz20/krikbuzz-live/actions/runs/51966453201)
