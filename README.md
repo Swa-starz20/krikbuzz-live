@@ -14,7 +14,7 @@ Use Node.js 24. Run `npm ci` and `npm run build:web`. Create an ignored `.dev.va
 
 ```sh
 npm run dev:app -- --port 8788
-curl "http://127.0.0.1:8788/__scheduled?cron=*+*+*+*+*"
+curl "http://127.0.0.1:8788/cdn-cgi/local/scheduled"
 ```
 
 Open `http://127.0.0.1:8788`. You can also run `npm run dev:web` for Vite hot reload and open its displayed localhost URL. Local-only mode has no Workers AI provider. Ask still uses stored facts, the feed labels pending commentary, and moderated chat declines messages until it can classify them.

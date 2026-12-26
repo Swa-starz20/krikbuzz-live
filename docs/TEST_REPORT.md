@@ -1,5 +1,24 @@
 # Test report
 
+## 26 December · Wicket alert release
+
+Source `89d93f7379695da73c54fef8aa1f3ae046e11921` was deployed at 15:14:15 UTC as Worker `51cbb4cf-d153-4a19-93af-7daf1c8e05a0`. Wrangler verified 100% traffic on that version before and after acceptance. [Source CI](https://github.com/Swa-starz20/krikbuzz-live/actions/runs/51966453201)
+
+| Check | Observed result |
+| --- | --- |
+| Regular Chrome on localhost | Voluntary permission and real provider registration succeeded. The owner saw distinct closed-tab alerts for wickets 7 and 33. After opt-out, zero subscriptions remained and wicket 335 showed no alert. The final local build received exactly one closed-tab alert for wicket 388 after provider HTTP 201. |
+| Regular Chrome on production | The owner voluntarily enabled alerts and closed the app tab. The autonomous simulator committed cycle 233, wicket 55,767, at 15:18:30.206 UTC. The owner confirmed receipt of exactly one Chrome notification with that delivery number while the tab remained closed. |
+| Targeted checks | All 13 unit tests, TypeScript and the production build passed. Local Worker integration checks rejected anonymous, cross-origin and unsupported endpoint submissions. Unit checks covered ownership, wicket-only selection, stale leases, retries, expired subscriptions, VAPID encryption and redirect policy. |
+| Browser regression | Playwright reloaded the cached scorecard and last-updated indicator offline on localhost and production. |
+| Hosted 50-client production acceptance | 600/600 live messages, 30/30 ordered replay messages across 10 reconnecting clients, no duplicates, gaps or ordering failures. Live latency median 95 ms, p95 109 ms and maximum 118 ms. Zero exceeded one second. Moderated chat and prediction succeeded under load. [Hosted run](https://github.com/Swa-starz20/krikbuzz-live/actions/runs/51966850294) |
+| Windows-host 50-client comparison | 600/600 live messages and 40/40 ordered replay messages, with no gaps or duplicates. 74 live messages exceeded one second and the maximum was 4,785 ms on this test path. The wall-clock measurement includes host scheduling, network and clock differences. |
+
+The minute cron adds one internal MatchRoom request, with up to four outbound attempts and two SQLite row mutations per attempt. The worst-case dispatch budget is 1,440 internal calls, 5,760 outbound attempts and 11,520 SQLite row mutations per day, plus fan enrollment and cleanup. The local four-attempt request preparation benchmark used 4.53 ms mean CPU per batch over 200 batches. Encryption runs within the separate MatchRoom dispatch request.
+
+At 15:19:14 UTC, Cloudflare had ingested 185 invocations and zero errors for the deployed Worker. Across the account's available Durable Object post-deploy sample from 15:14:35 UTC, it reported 1,044 SQLite reads, 88 writes, one outbound subrequest and zero CPU-limit errors. The UTC-day Durable Object sample showed 200,250 reads and 22,501 writes. These aggregate counters include ongoing match and acceptance traffic. [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) · [Free SQLite limits](https://developers.cloudflare.com/workers/platform/pricing/)
+
+Public replay returned all 115 consecutive deliveries from 55,675 through 55,789 across deployment. AI commentary completed through 55,786 with three newer deliveries, zero queued retries and zero unavailable results. The archived live endpoint returned HTTP 410.
+
 ## 26 December · Frozen release recheck
 
 - The public app returned HTTP 200 and the health route returned `{"status":"ok"}`. A real WSS connection replayed sequence 48,818. The deployment API confirmed 100% of traffic on Worker `17beaa88-51ba-423f-9bd0-b598ead0ab5b`. The archived feasibility Worker returned 410 for live access.
